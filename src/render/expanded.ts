@@ -20,9 +20,9 @@ import { IS_DARK } from './omp-palette.ts';
 
 const ACTIVITY = new Set<HudElement>(['tools', 'skills', 'mcp', 'agents', 'todos']);
 
-// Powerline block backgrounds: a pastel set on light themes, deep tones on dark.
-const BG_LIGHT = ['#e7e9f0', '#f6e7f0', '#e3eef4', '#e9f2e2', '#fbf0d9', '#eae6f7', '#f2e8e6', '#e2eef0'];
-const BG_DARK = ['#2a2a31', '#2e2b3a', '#233037', '#24302b', '#332f25', '#2c2a3d', '#312a2a', '#243033'];
+// Powerline block backgrounds: unified low-saturation tones (light pastel greys / dark muted greys).
+const BG_LIGHT = ['#e6e6ea', '#e3e9e8', '#e9e8e0', '#ece4e4', '#e2e6ee', '#e7ebe2', '#eee6e1', '#e4e8e8'];
+const BG_DARK = ['#2a2a2f', '#283031', '#30302a', '#332b2b', '#272b34', '#2b3229', '#332c27', '#293032'];
 const bgAt = (i: number): string => (IS_DARK ? BG_DARK : BG_LIGHT)[i % 8];
 
 function arrow(prev: string, next: string): string {
