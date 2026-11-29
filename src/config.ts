@@ -292,7 +292,7 @@ export const DEFAULT_CONFIG: HudConfig = {
     contextBarGradient: true,
     effortBrackets: false,
     showCostRate: true,
-    showCacheTimer: true,
+    showCacheTimer: false,
     showFastMode: false,
     showSandbox: false,
     minimalist: false,
