@@ -44,7 +44,7 @@ function withBlock(text: string, bg: string): string {
 
 /** Keep neighbouring blocks from sharing a background colour. */
 function distinctBgs(desired: string[]): string[] {
-  const pal = IS_DARK ? BG_DARK : BG_LIGHT;
+  const pal = VIVID;
   const out: string[] = [];
   for (let i = 0; i < desired.length; i += 1) {
     let bg = desired[i];
