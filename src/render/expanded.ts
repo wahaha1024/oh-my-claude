@@ -22,8 +22,8 @@ const ACTIVITY = new Set<HudElement>(['tools', 'skills', 'mcp', 'agents', 'todos
 
 // Powerline block backgrounds: unified low-saturation tones (light pastel greys / dark muted greys).
 // Low saturation, but alternating lightness so a same-colour arrow edge stays visible.
-const BG_LIGHT = ['#f3f4f6', '#c7ccd4', '#e8eaee', '#bcc2cb', '#eef0f2', '#c2c7cf', '#e4e7ea', '#bfc4cc'];
-const BG_DARK = ['#3b3e45', '#22242a', '#33363c', '#1c1e22', '#373a41', '#26282e', '#303339', '#1f2126'];
+const BG_LIGHT = ['#e6e6ea', '#e3e9e8', '#e9e8e0', '#ece4e4', '#e2e6ee', '#e7ebe2', '#eee6e1', '#e4e8e8'];
+const BG_DARK = ['#2a2a2f', '#283031', '#30302a', '#332b2b', '#272b34', '#2b3229', '#332c27', '#293032'];
 const bgAt = (i: number): string => (IS_DARK ? BG_DARK : BG_LIGHT)[i % 8];
 const ELEMENT_INDEX: Record<string, number> = {
   context: 0, usage: 0, cacheHitRate: 1, sessionTokens: 3, cost: 6, project: 2, addedDirs: 2,
@@ -63,7 +63,7 @@ function arrow(prev: string, next: string): string {
   const n = parseInt(next.slice(1), 16);
   const pr = (p >> 16) & 255, pg = (p >> 8) & 255, pb = p & 255;
   const nr = (n >> 16) & 255, ng = (n >> 8) & 255, nb = n & 255;
-  return `\x1b[38;2;${pr};${pg};${pb}m\x1b[48;2;${nr};${ng};${nb}m\x1b[0m`;
+  return `\x1b[38;2;${nr};${ng};${nb}m\x1b[48;2;${pr};${pg};${pb}m\x1b[0m`;
 }
 
 function powerlineJoin(parts: Array<{ text: string; bg: string }>): string {
