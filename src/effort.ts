@@ -7,12 +7,14 @@ export interface EffortInfo {
   symbol: string;
 }
 
+// OMP's thinking marker: one brain glyph for every reasoning level, the level text carries the degree.
+const THINKING_GLYPH = '\u{F0AA3}';
 const SYMBOLS: Record<string, string> = {
-  low: '○',
-  medium: '◔',
-  high: '◑',
-  xhigh: '◕',
-  max: '●',
+  low: THINKING_GLYPH,
+  medium: THINKING_GLYPH,
+  high: THINKING_GLYPH,
+  xhigh: THINKING_GLYPH,
+  max: THINKING_GLYPH,
 };
 
 export function effortInfo(value: unknown): EffortInfo | null {

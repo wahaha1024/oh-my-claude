@@ -21,7 +21,7 @@ function buildCommand(shell, launcher, env = process.env) {
   if (shell === 'gitbash') {
     // Launch through cmd.exe: Git Bash creates native children suspended, so a
     // killed statusLine shell would otherwise strand a node.exe (#747).
-    return 'exec "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/claude-hud/statusline.cmd"';
+    return 'exec "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/oh-my-claude/statusline.cmd"';
   }
   if (shell === 'powershell') {
     const cmd = path.win32.join(env.SystemRoot || 'C:\\Windows', 'System32', 'cmd.exe');
@@ -51,13 +51,13 @@ export function install({ configDir, argv = [], env = process.env }) {
   const shell = flag('--shell') ?? detectShell(env);
   if (!SHELLS.includes(shell)) throw new Error(`--shell must be one of ${SHELLS.join(', ')}`);
 
-  const hudDir = path.join(configDir, 'plugins', 'claude-hud');
+  const hudDir = path.join(configDir, 'plugins', 'oh-my-claude');
   const launcher = path.join(hudDir, 'statusline.mjs');
   const settingsPath = path.join(configDir, 'settings.json');
   const settings = readSettings(settingsPath);
   const command = buildCommand(shell, launcher, env);
   const existing = typeof settings.statusLine?.command === 'string' ? settings.statusLine.command : '';
-  const replaced = existing === '' ? 'none' : existing.includes('claude-hud') ? 'claude-hud' : 'other';
+  const replaced = existing === '' ? 'none' : existing.includes('oh-my-claude') ? 'claude-hud' : 'other';
   if (replaced === 'other' && !argv.includes('--replace')) {
     throw new Error('statusLine already runs another command. Ask the user, then run install --replace (settings.json is backed up first).');
   }

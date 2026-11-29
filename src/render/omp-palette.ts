@@ -51,5 +51,7 @@ export const OBSIDIAN: OmpPalette = {
   sep: '#2b2825',
 };
 
-const THEME: OmpPalette = LIGHT;
-export const OMP: OmpPalette = THEME;
+// Runtime theme selection: set OH_MY_CLAUDE_THEME=dark to use the Obsidian palette.
+// Defaults to light-catppuccin (the reference screenshot).
+const selected = (process.env.OH_MY_CLAUDE_THEME ?? 'light').toLowerCase();
+export const OMP: OmpPalette = selected.startsWith('d') ? OBSIDIAN : LIGHT;

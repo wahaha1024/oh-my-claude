@@ -273,7 +273,7 @@ export const DEFAULT_CONFIG: HudConfig = {
     authUserLength: 8,
     showClaudeCodeVersion: false,
     showEffortLevel: true,
-    effortFormat: 'symbol',
+    effortFormat: 'full',
     showAgentEffort: false,
     showMemoryUsage: false,
     showPromptCache: false,
