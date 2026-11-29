@@ -182,6 +182,9 @@ export interface HudConfig {
     effortBrackets: boolean;
     showCostRate: boolean;
     showCacheTimer: boolean;
+    showFastMode: boolean;
+    showSandbox: boolean;
+    minimalist: boolean;
     showAgentEffort: boolean;
     showMemoryUsage: boolean;
     showPromptCache: boolean;
@@ -290,6 +293,9 @@ export const DEFAULT_CONFIG: HudConfig = {
     effortBrackets: false,
     showCostRate: true,
     showCacheTimer: true,
+    showFastMode: false,
+    showSandbox: false,
+    minimalist: false,
     showAgentEffort: false,
     showMemoryUsage: false,
     showPromptCache: false,

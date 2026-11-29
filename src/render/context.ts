@@ -65,5 +65,6 @@ export function tokenBreakdown(f: Frame): string {
 export function contextLine(f: Frame, align: LabelAlign = {}): string {
   const { bar, value } = contextBarAndValue(f);
   const prefix = barLabel('label.context', { ...f.config?.colors, label: OMP.context }, align);
-  return `${prefix} ${bar ? `${bar} ` : ''}${value}${tokenBreakdown(f)}`;
+  const head = f.config?.display?.minimalist ? '' : `${prefix} `;
+  return `${head}${bar ? `${bar} ` : ''}${value}${tokenBreakdown(f)}`;
 }

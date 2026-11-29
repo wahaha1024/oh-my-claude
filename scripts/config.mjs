@@ -34,6 +34,9 @@ const ITEMS = [
   ['display.showAgents', '子代理', bool(true)],
   ['display.showTodos', '待办进度', bool(true)],
   ['display.separatorStyle', '分隔符样式', enums('dot', ['bar', 'dot', 'powerline'])],
+  ['display.showFastMode', '快速模式指示', bool(false)],
+  ['display.showSandbox', '沙箱状态指示', bool(false)],
+  ['display.minimalist', '极简模式(去标签)', bool(false)],
   ['lineLayout', '布局', enums('expanded', ['expanded', 'compact'])],
 ];
 
@@ -88,6 +91,30 @@ const nextLine = (prompt) => {
 };
 
 async function main() {
+  const argv = process.argv.slice(2);
+  if (argv[0] === '--list') { render(); return; }
+  if (argv[0] === '--set') {
+    for (const arg of argv.slice(1)) {
+      const eq = arg.indexOf('=');
+      if (eq < 0) { console.error(`跳过无效项：${arg}`); continue; }
+      const key = arg.slice(0, eq);
+      const raw = arg.slice(eq + 1);
+      const item = ITEMS.find(([k]) => k === key);
+      if (!item) { console.error(`未知键：${key}`); continue; }
+      const [, label, spec] = item;
+      let val;
+      if (spec.type === 'bool') {
+        const t = raw.toLowerCase();
+        val = ['1', 'true', 'on', 'yes'].includes(t) ? true : ['0', 'false', 'off', 'no'].includes(t) ? false : current(key, spec);
+      } else {
+        val = spec.options.includes(raw) ? raw : current(key, spec);
+      }
+      setPath(cfg, key, val);
+      console.log(`  ${label} → ${val}`);
+    }
+    save();
+    return;
+  }
   render();
   for (;;) {
     const raw = await nextLine('> ');

@@ -189,7 +189,7 @@ export function costPart(f: Frame): string | null {
     ? `${formatUsd(costUsd / (durationMs / 3_600_000))}/hr`
     : null;
   const parts = [
-    costUsd !== null ? `${t('label.cost')} ${formatUsd(costUsd)}` : null,
+    costUsd !== null ? (display?.minimalist ? formatUsd(costUsd) : `${t('label.cost')} ${formatUsd(costUsd)}`) : null,
     rate,
     display?.showDailyCost === true && f.costTotals ? `${t('label.today')} ${formatUsd(f.costTotals.todayUsd)}` : null,
     display?.showWeeklyCost === true && f.costTotals?.weekUsd != null ? `${t('label.week')} ${formatUsd(f.costTotals.weekUsd)}` : null,
@@ -238,7 +238,7 @@ export function sessionTokensSummary(f: Frame, prefix: string): string | null {
   ];
   const cache = tokens.cacheCreationTokens + tokens.cacheReadTokens;
   if (cache > 0) parts.push(paint(`${t('format.cache')}: ${formatTokens(cache)}`, OMP.cache));
-  return `${paint(`${prefix} ${formatTokens(total)}`, OMP.rate)} (${parts.join(', ')})`;
+  return `${paint(prefix ? `${prefix} ${formatTokens(total)}` : formatTokens(total), OMP.rate)} (${parts.join(', ')})`;
 }
 
 /** ◕‿◕ phase indicator for the latest assistant turn: thinking chars then ANSWER. */
@@ -250,6 +250,18 @@ export function phasePart(f: Frame): string | null {
   if (think > 0) bits.push(`THINKING ${think}ch`);
   if (answer > 0) bits.push('ANSWER');
   return paint(`◕‿◕ ${bits.join(' → ')}`, answer > 0 ? OMP.output : OMP.think.high);
+}
+
+/** Fast mode indicator (payload `fast_mode`). */
+export function fastModePart(f: Frame): string | null {
+  if (f.config?.display?.showFastMode !== true || typeof f.fastMode !== 'boolean') return null;
+  return paint(`\u{F0E7} ${f.fastMode ? 'on' : 'off'}`, f.fastMode ? OMP.rate : OMP.model);
+}
+
+/** Sandbox indicator from Claude settings' effective sandbox.enabled. */
+export function sandboxPart(f: Frame): string | null {
+  if (f.config?.display?.showSandbox !== true || typeof f.sandboxEnabled !== 'boolean') return null;
+  return paint(`\u{F023} ${f.sandboxEnabled ? 'on' : 'off'}`, f.sandboxEnabled ? OMP.path : OMP.model);
 }
 
 /** Prompt-cache timer: HOT countdown to expires_at, HOT when warm, COLD when cold. */

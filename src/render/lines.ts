@@ -59,7 +59,8 @@ export function promptCacheLine(f: Frame): string | null {
 export function cacheHitRateLine(f: Frame): string | null {
   const ratio = f.stdin.prompt_cache?.hit_ratio;
   if (f.config?.display?.showCacheHitRate !== true || typeof ratio !== 'number' || !Number.isFinite(ratio)) return null;
-  return paint(`${t('label.cacheHitRate')} ${Math.min(100, Math.max(0, ratio * 100)).toFixed(1)}%`, OMP.cache);
+  const pct = `${Math.min(100, Math.max(0, ratio * 100)).toFixed(1)}%`;
+  return paint(f.config?.display?.minimalist ? pct : `${t('label.cacheHitRate')} ${pct}`, OMP.cache);
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');

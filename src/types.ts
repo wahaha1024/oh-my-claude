@@ -55,6 +55,7 @@ export interface StdinData {
     hit_ratio?: number | null;
   } | null;
   effort?: { level?: string } | null;
+  fast_mode?: boolean | null;
   worktree?: { name?: string; path?: string; branch?: string } | null;
 }
 
@@ -204,4 +205,6 @@ export interface RenderContext {
   config: HudConfig;
   extraLabel: string | null;
   authInfo?: AuthInfo | null;
+  fastMode?: boolean | null;
+  sandboxEnabled?: boolean | null;
 }

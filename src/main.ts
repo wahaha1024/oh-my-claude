@@ -1,3 +1,4 @@
+import * as fs from "node:fs";
 import { ask, finish, open, type Ask, type Output, type Paths, type Probe } from "./channel.ts";
 import { getUsageFromStdin, isContextUnreported } from "./stdin.ts";
 import { addSubagentEfforts, parseTranscript } from "./transcript.ts";
@@ -86,6 +87,8 @@ export async function renderStdin(stdin: StdinData, config: HudConfig, { ask, fi
   ]);
 
   const usageData = display.showUsage ? resolveUsage(config, stdinUsage, answers["usage.read"], now) : null;
+  const fastMode = typeof stdin.fast_mode === "boolean" ? stdin.fast_mode : null;
+  const sandboxEnabled = files && display.showSandbox ? readSandbox(paths) : null;
   const lines = renderLines({
     stdin,
     transcript,
@@ -101,9 +104,32 @@ export async function renderStdin(stdin: StdinData, config: HudConfig, { ask, fi
     config,
     extraLabel: extraCmdLabel(answers.extra),
     authInfo: files && (display.showAuth || display.showAuthUser) ? readAuthInfo(paths.claudeJson) : null,
+    fastMode,
+    sandboxEnabled,
   }, columns, now);
   const snapshot = externalUsageSnapshot(answers["usage.target"] as UsageTarget, stdinUsage, now);
   return snapshot ? { lines, snapshot } : { lines };
+}
+
+function settingsSandbox(file: string | null | undefined): boolean | undefined {
+  if (!file) return undefined;
+  try {
+    const obj = JSON.parse(fs.readFileSync(file, "utf8"));
+    const v = obj?.sandbox?.enabled;
+    return typeof v === "boolean" ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Effective sandbox.enabled across Claude settings: user, then project, then project-local (last wins). */
+function readSandbox(paths: Paths): boolean | null {
+  let value: boolean | undefined;
+  for (const file of [paths.user.settings, paths.project?.settings, paths.project?.localSettings]) {
+    const v = settingsSandbox(file ?? undefined);
+    if (v !== undefined) value = v;
+  }
+  return value ?? null;
 }
 
 // A config problem is one line ending in /hud, never a silent fallback. Like every line it fits the

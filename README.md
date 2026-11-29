@@ -1,13 +1,10 @@
-# Claude HUD
+# Oh My Claude
 
-A Claude Code plugin that shows what's happening: context usage, rate limits, active tools, running agents, and todo progress, always visible below your input.
+OMP 风格的 Claude Code 状态栏：Nerd Font 图标、逐字段 OMP 配色、上下文/工具/子代理/待办、缓存计时、思考阶段指示。配置入口 `/OMC`。
 
-[![License](https://img.shields.io/github/license/jarrodwatts/claude-hud?v=2)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/jarrodwatts/claude-hud)](https://github.com/jarrodwatts/claude-hud/stargazers)
+![Oh My Claude in action](claude-hud-preview-5-2.png)
 
-![Claude HUD in action](claude-hud-preview-5-2.png)
-
-> 🌐 English | [中文文档](README.zh.md)
+> 中文 | [English](README.zh.md)
 
 ## Install
 

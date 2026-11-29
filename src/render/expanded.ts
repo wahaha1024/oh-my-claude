@@ -8,8 +8,8 @@ import type { LabelAlign } from './labels.ts';
 import { addedDirsLine, cacheHitRateLine, environmentLine, memoryLine, promptCacheLine, sessionTimeLine } from './lines.ts';
 import { orderParts } from './order.ts';
 import {
-  advisorPart, authPart, cacheTimerPart, compactionsPart, costPart, customLinePart, durationPart, extraPart, modelBadge,
-  phasePart, projectParts, sessionNamePart, sessionTokensSummary, separator, speedPart, versionPart, type Part,
+  advisorPart, authPart, cacheTimerPart, compactionsPart, costPart, customLinePart, durationPart, extraPart, fastModePart,
+  modelBadge, phasePart, projectParts, sandboxPart, sessionNamePart, sessionTokensSummary, separator, speedPart, versionPart, type Part,
 } from './parts.ts';
 import { usageParts } from './usage.ts';
 import { gitFilesLine } from './vcs.ts';
@@ -37,6 +37,8 @@ function projectLine(f: Frame): string | null {
   add(durationPart(f), 'duration');
   add(phasePart(f));
   add(cacheTimerPart(f));
+  add(fastModePart(f));
+  add(sandboxPart(f));
   // Until cost is placed in elementOrder, it stays on the first line.
   if (!elementOrder(f).includes('cost')) add(costPart(f), 'cost');
   add(speedPart(f), 'speed');
@@ -57,7 +59,7 @@ function elementLine(f: Frame, element: HudElement, align: LabelAlign = {}): str
     case 'memory': return memoryLine(f, align);
     case 'environment': return environmentLine(f);
     case 'sessionTime': return sessionTimeLine(f);
-    case 'sessionTokens': return f.config?.display?.showSessionTokens ? sessionTokensSummary(f, t('label.tokens')) : null;
+    case 'sessionTokens': return f.config?.display?.showSessionTokens ? sessionTokensSummary(f, f.config?.display?.minimalist ? '' : t('label.tokens')) : null;
     case 'cost': return costPart(f);
     default: return activityLine(f, element);
   }
