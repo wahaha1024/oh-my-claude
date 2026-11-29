@@ -16,17 +16,19 @@ import { gitFilesLine } from './vcs.ts';
 import { t } from '../i18n/index.ts';
 
 import { bgAnsi } from './colors.ts';
+import { IS_DARK } from './omp-palette.ts';
 
 const ACTIVITY = new Set<HudElement>(['tools', 'skills', 'mcp', 'agents', 'todos']);
 
-// Powerline block backgrounds: vivid semantic colours like ccstatusline's default theme.
-const VIVID = ['#b58cf0', '#3d4450', '#c8f08f', '#f2b8c6', '#9fd8f0', '#f0d48a', '#c0c4cc', '#8fd8c0'];
-const ELEMENT_BG: Record<string, string> = {
-  context: '#3d4450', usage: '#3d4450', cacheHitRate: '#4a505a', sessionTokens: '#b58cf0', cost: '#f2b8c6',
-  project: '#3d4450', addedDirs: '#3d4450', tools: '#b58cf0', agents: '#9fd8f0', todos: '#c8f08f',
-  skills: '#9fd8f0', mcp: '#9fd8f0', environment: '#c0c4cc', sessionTime: '#c0c4cc',
+// Powerline block backgrounds: unified low-saturation tones (light pastel greys / dark muted greys).
+const BG_LIGHT = ['#e6e6ea', '#e3e9e8', '#e9e8e0', '#ece4e4', '#e2e6ee', '#e7ebe2', '#eee6e1', '#e4e8e8'];
+const BG_DARK = ['#2a2a2f', '#283031', '#30302a', '#332b2b', '#272b34', '#2b3229', '#332c27', '#293032'];
+const bgAt = (i: number): string => (IS_DARK ? BG_DARK : BG_LIGHT)[i % 8];
+const ELEMENT_INDEX: Record<string, number> = {
+  context: 0, usage: 0, cacheHitRate: 1, sessionTokens: 3, cost: 6, project: 2, addedDirs: 2,
+  tools: 3, agents: 4, todos: 5, skills: 4, mcp: 4, environment: 7, sessionTime: 5,
 };
-const vividAt = (i: number): string => VIVID[i % VIVID.length];
+const elemBg = (element: string, i: number): string => bgAt(ELEMENT_INDEX[element] ?? i);
 
 function fgFor(bg: string): string {
   const r = parseInt(bg.slice(1, 3), 16), g = parseInt(bg.slice(3, 5), 16), b = parseInt(bg.slice(5, 7), 16);
@@ -83,7 +85,7 @@ function projectLine(f: Frame): string | null {
   add(customLinePart(f, 'last'));
   if (parts.length === 0) return null;
   const ordered = orderParts(parts, f.config?.projectLineOrder ?? DEFAULT_PROJECT_LINE_ORDER).map((text) => padSegment(f, text));
-  if (f.config?.display?.powerlineBg === true && ordered.length > 1) return powerlineJoin(ordered.map((text, i) => ({ text, bg: vividAt(i) })));
+  if (f.config?.display?.powerlineBg === true && ordered.length > 1) return powerlineJoin(ordered.map((text, i) => ({ text, bg: bgAt(i) })));
   if (f.config?.display?.flexSpacer === true && f.width !== null && ordered.length > 1) {
     const head = ordered.slice(0, -1).join(separator(f));
     const tail = ordered[ordered.length - 1];
@@ -165,7 +167,7 @@ export function expandedLines(f: Frame): string[] {
       const line = elementLine(f, element, separateAlign);
       if (line) {
         const shown = withPhase(f, line, element === 'context');
-        const block = f.config?.display?.powerlineBg === true && element !== 'project' ? withBlock(shown, ELEMENT_BG[element] ?? vividAt(0)) : shown;
+        const block = f.config?.display?.powerlineBg === true && element !== 'project' ? withBlock(shown, elemBg(element, 0)) : shown;
         rows.push({ line: block, activity: ACTIVITY.has(element) });
       }
       continue;
@@ -183,7 +185,7 @@ export function expandedLines(f: Frame): string[] {
       const [{ element: only, line }] = entries;
       const single = elementLine(f, only, separateAlign) ?? line;
       const shown = withPhase(f, single, only === 'context');
-      const block = f.config?.display?.powerlineBg === true && only !== 'project' ? withBlock(shown, ELEMENT_BG[only] ?? vividAt(0)) : shown;
+      const block = f.config?.display?.powerlineBg === true && only !== 'project' ? withBlock(shown, elemBg(only, 0)) : shown;
       rows.push({ line: block, activity: ACTIVITY.has(only) });
       continue;
     }
@@ -193,7 +195,7 @@ export function expandedLines(f: Frame): string[] {
     entries.splice(0, entries.length, ...padded);
     const hasContext = entries.some(({ element: member }) => member === 'context');
     if (f.config?.display?.powerlineBg === true) {
-      const segs = entries.map(({ element, line }, i) => ({ text: withPhase(f, line, element === 'context'), bg: ELEMENT_BG[element] ?? vividAt(i) }));
+      const segs = entries.map(({ element, line }, i) => ({ text: withPhase(f, line, element === 'context'), bg: elemBg(element, i) }));
       rows.push({ line: powerlineJoin(segs), activity: entries.some(({ element }) => ACTIVITY.has(element)) });
       continue;
     }
