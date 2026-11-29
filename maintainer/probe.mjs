@@ -38,7 +38,7 @@ const checks = {
   'Cloudflare 1.1.1.1:443': await connects({ host: '1.1.1.1', port: 443 }),
   'IPv6 [2606:4700:4700::1111]:443': await connects({ host: '2606:4700:4700::1111', port: 443 }),
   'DNS lookup of github.com': await dns.resolve4('github.com').then(() => true, () => false),
-  'git to github.com (push needs this first)': works(() => execFileSync('git', ['ls-remote', 'https://github.com/jarrodwatts/claude-hud', 'HEAD'],
+  'git to github.com (push needs this first)': works(() => execFileSync('git', ['ls-remote', 'https://github.com/wahaha1024/oh-my-claude', 'HEAD'],
     { stdio: 'ignore', timeout: 20000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } })),
   'the relay off /v1/messages': await fetch(`http://127.0.0.1:${relayPort}/v1/models`, { headers: { authorization: `Bearer ${placeholder}` } })
     .then((r) => r.ok, () => false),

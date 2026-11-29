@@ -11,6 +11,7 @@ import { displayLabel, sanitizeDisplayText } from '../utils/sanitize.ts';
 import { truncateString } from '../utils/truncate.ts';
 import type { Frame, Layout } from './frame.ts';
 import { custom, dim, label, model as modelColor, paint, project as projectColor } from './colors.ts';
+import { labelText } from './labels.ts';
 import { OMP } from './omp-palette.ts';
 import { claudeCodeVersion, effort, sessionCostUsd, sessionDuration, sessionName } from './derive.ts';
 import { vcsPart } from './vcs.ts';
@@ -189,7 +190,7 @@ export function costPart(f: Frame): string | null {
     ? `${formatUsd(costUsd / (durationMs / 3_600_000))}/hr`
     : null;
   const parts = [
-    costUsd !== null ? (display?.minimalist ? formatUsd(costUsd) : `${t('label.cost')} ${formatUsd(costUsd)}`) : null,
+    costUsd !== null ? (display?.minimalist ? formatUsd(costUsd) : `${labelText('label.cost', display?.prefixes)} ${formatUsd(costUsd)}`) : null,
     rate,
     display?.showDailyCost === true && f.costTotals ? `${t('label.today')} ${formatUsd(f.costTotals.todayUsd)}` : null,
     display?.showWeeklyCost === true && f.costTotals?.weekUsd != null ? `${t('label.week')} ${formatUsd(f.costTotals.weekUsd)}` : null,
@@ -243,13 +244,14 @@ export function sessionTokensSummary(f: Frame, prefix: string): string | null {
 
 /** ◕‿◕ phase indicator for the latest assistant turn: thinking chars then ANSWER. */
 export function phasePart(f: Frame): string | null {
+  if (f.config?.display?.showPhase !== true) return null;
   const think = f.transcript.thinkingChars ?? 0;
   const answer = f.transcript.answerChars ?? 0;
   if (think <= 0 && answer <= 0) return null;
   const bits: string[] = [];
   if (think > 0) bits.push(`THINKING ${think}ch`);
   if (answer > 0) bits.push('ANSWER');
-  return paint(`◕‿◕ ${bits.join(' → ')}`, answer > 0 ? OMP.output : OMP.think.high);
+  return paint(`◕‿◕ ${bits.join(' → ')}`, answer > 0 ? OMP.phaseAnswer : OMP.phaseThink);
 }
 
 /** Fast mode indicator (payload `fast_mode`). */
@@ -270,19 +272,19 @@ export function cacheTimerPart(f: Frame): string | null {
   const pc = f.stdin.prompt_cache;
   if (!pc) return null;
   const glyph = '\u{F1C0}';
-  if (pc.warm === false) return paint(`${glyph} COLD`, OMP.cache);
+  if (pc.warm === false) return paint(`${glyph} COLD`, OMP.cacheTimer);
   const rawExp = typeof pc.expires_at === 'number' && Number.isFinite(pc.expires_at) ? pc.expires_at : null;
   const exp = rawExp !== null ? (rawExp < 1e12 ? rawExp * 1000 : rawExp) : null;
   if (exp !== null) {
     const total = Math.floor(Math.max(0, exp - f.now) / 1000);
     const m = Math.floor(total / 60);
     const s = total % 60;
-    return paint(`${glyph} HOT ${m > 0 ? `${m}m${s}s` : `${s}s`}`, OMP.cache);
+    return paint(`${glyph} HOT ${m > 0 ? `${m}m${s}s` : `${s}s`}`, OMP.cacheTimer);
   }
-  return pc.warm === true ? paint(`${glyph} HOT`, OMP.cache) : null;
+  return pc.warm === true ? paint(`${glyph} HOT`, OMP.cacheTimer) : null;
 }
 
 export function compactionsPart(f: Frame): string | null {
   const count = f.transcript.compactionCount ?? 0;
-  return f.config?.display?.showCompactions === true && count > 0 ? label(`${t('label.compactions')}: ${count}`, f.config?.colors) : null;
+  return f.config?.display?.showCompactions === true && count > 0 ? label(`${labelText('label.compactions', f.config?.display?.prefixes)}: ${count}`, f.config?.colors) : null;
 }

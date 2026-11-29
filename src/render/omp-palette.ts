@@ -12,10 +12,14 @@ export interface OmpPalette {
   input: string;
   output: string;
   cache: string;
+  cacheHit: string;
+  cacheTimer: string;
   rate: string;
   cost: string;
   context: string;
   time: string;
+  phaseThink: string;
+  phaseAnswer: string;
   sep: string;
   // Thinking-level ramp (OMP thinkingOff..thinkingXhigh).
   think: Record<string, string>;
@@ -27,13 +31,18 @@ export const LIGHT: OmpPalette = {
   path: '#179299',
   sessionName: '#8839ef',
   subagents: '#8839ef',
-  input: '#209fb5',
+  input: '#40a02b',
   output: '#8839ef',
-  cache: '#209fb5',
+  cache: '#df8e1d',
+  cacheHit: '#179299',
+  cacheTimer: '#04a5e5',
   rate: '#209fb5',
   cost: '#e64553',
   context: '#7287fd',
-  time: '#8839ef',
+  // Distinct from sessionName/time neighbors so two adjacent fields never share a hue.
+  time: '#df8e1d',
+  phaseThink: '#1e66f5',
+  phaseAnswer: '#40a02b',
   sep: '#bcc0cc',
   think: { off: '#bcc0cc', minimal: '#9ca0b0', low: '#1e66f5', medium: '#209fb5', high: '#8839ef', xhigh: '#ea76cb', max: '#ea76cb' },
 };
@@ -44,18 +53,22 @@ export const OBSIDIAN: OmpPalette = {
   path: '#5cd9ff',
   sessionName: '#9d7aff',
   subagents: '#9d7aff',
-  input: '#ffc942',
+  input: '#a6e3a1',
   output: '#5cd9ff',
-  cache: '#ffc942',
+  cache: '#e5c07b',
+  cacheHit: '#56b6c2',
+  cacheTimer: '#61afef',
   rate: '#5cd9ff',
   cost: '#ffc942',
   context: '#9e9a95',
   time: '#ffc942',
+  phaseThink: '#5cd9ff',
+  phaseAnswer: '#a6e3a1',
   sep: '#2b2825',
   think: { off: '#6e6960', minimal: '#7a7570', low: '#8a857f', medium: '#9e9a95', high: '#b8b4af', xhigh: '#e8e8ec', max: '#e8e8ec' },
 };
 
 // Theme selector — edit this one line to switch palettes (project source; per "customize in the fork").
 // 'light' = light-catppuccin (reference screenshot), 'dark' = obsidian.
-const THEME: 'light' | 'dark' = 'light';
+const THEME: string = 'light';
 export const OMP: OmpPalette = THEME === 'dark' ? OBSIDIAN : LIGHT;

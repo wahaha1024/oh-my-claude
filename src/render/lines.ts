@@ -5,7 +5,7 @@ import type { Frame } from './frame.ts';
 import { critical, dim, getContextColor, getQuotaColor, label, paint, quotaBar, RESET, warning } from './colors.ts';
 import { OMP } from './omp-palette.ts';
 import { outputStyle } from './derive.ts';
-import { barLabel, type LabelAlign } from './labels.ts';
+import { barLabel, labelText, type LabelAlign } from './labels.ts';
 import { addedDirs, configCountParts } from './parts.ts';
 import { formatAbsoluteTime, formatAgo, wallClock } from './time.ts';
 
@@ -60,7 +60,14 @@ export function cacheHitRateLine(f: Frame): string | null {
   const ratio = f.stdin.prompt_cache?.hit_ratio;
   if (f.config?.display?.showCacheHitRate !== true || typeof ratio !== 'number' || !Number.isFinite(ratio)) return null;
   const pct = `${Math.min(100, Math.max(0, ratio * 100)).toFixed(1)}%`;
-  return paint(f.config?.display?.minimalist ? pct : `${t('label.cacheHitRate')} ${pct}`, OMP.cache);
+  const base = paint(f.config?.display?.minimalist ? pct : `${labelText('label.cacheHitRate', f.config?.display?.prefixes)} ${pct}`, OMP.cacheHit);
+  const misses = f.stdin.prompt_cache?.misses;
+  if (f.config?.display?.showCacheMiss !== true || typeof misses !== 'number') return base;
+  const requests = f.stdin.prompt_cache?.requests;
+  const cause = f.stdin.prompt_cache?.last_miss_cause;
+  const count = typeof requests === 'number' ? `${misses}/${requests}` : String(misses);
+  const suffix = cause ? ` ${displayLabel(cause, 24)}` : '';
+  return `${base} ${paint(`Miss ${count}${suffix}`, OMP.cache)}`;
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');

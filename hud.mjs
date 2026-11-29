@@ -27,7 +27,7 @@ export function isHudDisabled(env = process.env) {
   return !!value && !['0', 'false', 'off', 'no'].includes(value);
 }
 
-const upgradeLine = (runtime) => `claude-hud needs Node 22.18+ (this is ${runtime}). Type /hud to fix it.`;
+const upgradeLine = (runtime) => `oh-my-claude needs Node 22.18+ (this is ${runtime}). Type /hud to fix it.`;
 
 // ---- What may reach the terminal. One allow list: verify/case.mjs judges output with it too.
 
@@ -312,7 +312,7 @@ async function runCommand(name, args, { paths, env }) {
     print(FACTS.includes(name) ? asJson(output.lines) : output.lines, stdin);
   } catch (error) {
     process.exitCode = 1;
-    print([`claude-hud ${name}: ${error instanceof Error ? error.message : 'Unknown error'}`]);
+    print([`oh-my-claude ${name}: ${error instanceof Error ? error.message : 'Unknown error'}`]);
   }
 }
 
@@ -340,7 +340,7 @@ export async function main({ argv = process.argv, env = process.env } = {}) {
     // Without input this is a person running the command by hand; keep Claude Code's last render.
     if (stdin) collector.writeHeartbeat(paths, { outcome: output.failed ? output.lines[0] ?? 'failed' : 'ok', stdin, now, env });
   } catch (error) {
-    const message = `[claude-hud] Error: ${error instanceof Error ? error.message : 'Unknown error'}`;
+    const message = `[oh-my-claude] Error: ${error instanceof Error ? error.message : 'Unknown error'}`;
     print([`${message}. Type /hud to fix it.`]);
     collector.writeHeartbeat(paths, { outcome: message, stdin, now, env });
   }

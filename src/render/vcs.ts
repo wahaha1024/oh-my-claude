@@ -36,6 +36,13 @@ export function vcsPart(f: Frame, layout: Layout): string | null {
     if (status.behind > 0) inner.push(gitBranch(`↓${status.behind}`, colors));
   }
   if (!isJj && git.showFileStats) {
+    const detail = [
+      status.staged ? `+${status.staged}` : '',
+      status.unstaged ? `~${status.unstaged}` : '',
+      status.conflicts ? `!${status.conflicts}` : '',
+    ].filter(Boolean);
+    if (layout === 'expanded' && detail.length > 0) inner.push(gitBranch(detail.join(' '), colors));
+    if (layout === 'expanded' && status.fileStats?.untracked) inner.push(gitBranch(`?${status.fileStats.untracked}`, colors));
     if (layout === 'expanded' && status.lineDiff) {
       const diff = [status.lineDiff.added > 0 ? green(`+${status.lineDiff.added}`) : '', status.lineDiff.deleted > 0 ? red(`-${status.lineDiff.deleted}`) : '']
         .filter(Boolean);
@@ -48,6 +55,12 @@ export function vcsPart(f: Frame, layout: Layout): string | null {
         .map(([count, symbol]) => `${symbol}${count}`);
       if (counts.length > 0) inner.push(gitBranch(counts.join(' '), colors));
     }
+  }
+  if (!isJj && f.config?.display?.showGitSha === true && status.sha) inner.push(gitBranch(`@${status.sha}`, colors));
+  if (!isJj && f.config?.display?.showGitRemote === true) {
+    const repo = f.stdin.workspace?.repo;
+    const remote = repo?.owner && repo?.name ? `${repo.owner}/${repo.name}` : '';
+    if (remote) inner.push(gitBranch(`origin ${sanitizeDisplayText(remote)}`, colors));
   }
   if (isJj && jj.showConflicts && status.conflict === true) inner.push(critical('!conflict', colors));
 

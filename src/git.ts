@@ -31,6 +31,11 @@ export interface GitStatus {
   fileStats?: FileStats;
   lineDiff?: LineDiff;
   branchUrl?: string;
+  /** Short HEAD hash, e.g. `abc1234`. */
+  sha?: string;
+  staged?: number;
+  unstaged?: number;
+  conflicts?: number;
   /** Which VCS produced this status. Omitted (undefined) means 'git'. */
   vcs?: 'git' | 'jj';
   /** jj-native: true when the working-copy commit has an unresolved conflict. */
@@ -74,6 +79,10 @@ export async function getGitStatus(ask: Ask, options: GitStatusOptions = {}): Pr
     ahead: parsed.ahead,
     behind: parsed.behind,
     branchUrl: githubRefUrl(options.repo, branch),
+    sha: parsed.oid && /^[0-9a-f]{7,}/.test(parsed.oid) ? parsed.oid.slice(0, 7) : undefined,
+    staged: parsed.staged,
+    unstaged: parsed.unstaged,
+    conflicts: parsed.conflicts,
   };
   if (!parsed.dirty) return status;
 
@@ -128,6 +137,9 @@ interface ParsedStatus {
   ahead: number;
   behind: number;
   dirty: boolean;
+  staged: number;
+  unstaged: number;
+  conflicts: number;
   fileStats: FileStats;
 }
 
@@ -141,6 +153,9 @@ export function parseStatus(output: string): ParsedStatus {
     ahead: 0,
     behind: 0,
     dirty: false,
+    staged: 0,
+    unstaged: 0,
+    conflicts: 0,
     fileStats: { modified: 0, added: 0, deleted: 0, untracked: 0, trackedFiles: [] },
   };
   const stats = parsed.fileStats;
@@ -164,6 +179,11 @@ export function parseStatus(output: string): ParsedStatus {
       stats.untracked++;
     } else if (record[1] === ' ' && record[0] in PATH_FIELD) {
       parsed.dirty = true;
+      if (record[0] === '1' || record[0] === '2') {
+        if (record[2] !== '.') parsed.staged++;
+        if (record[3] !== '.') parsed.unstaged++;
+      }
+      if (record[0] === 'u') parsed.conflicts++;
       const fullPath = pathAfterFields(record, PATH_FIELD[record[0]]);
       if (record[0] === '2') i++; // A rename or copy is followed by its original path.
       const type = classify(record[2], record[3]);

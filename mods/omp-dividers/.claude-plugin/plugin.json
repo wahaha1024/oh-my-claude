@@ -1,0 +1,10 @@
+{
+  "name": "omp-dividers",
+  "version": "0.1.0",
+  "description": "OMP-style turn dividers, thinking box and per-turn stats footer for Claude Code",
+  "author": {
+    "name": "wahaha1024",
+    "url": "https://github.com/wahaha1024"
+  },
+  "license": "MIT"
+}

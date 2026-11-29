@@ -138,7 +138,7 @@ const FIX = ". Type /hud to fix it.";
 function problemLine(problems: string[], columns: number | null): string[] {
   if (problems.length === 0) return [];
   const more = problems.length > 1 ? ` (and ${problems.length - 1} more)` : "";
-  const line = `claude-hud: ${problems[0]}${more}`;
+  const line = `oh-my-claude: ${problems[0]}${more}`;
   if (!columns || visibleWidth(line + FIX) <= columns) return [line + FIX];
   return [truncateToWidth(`${truncateToWidth(line, Math.max(1, columns - FIX.length))}${FIX}`, columns)];
 }
@@ -164,7 +164,7 @@ export async function main(): Promise<void> {
     const output = await renderStdin(stdin, loaded.config, { ask, files: true, paths, dataDir: paths.data, now, columns });
     finish({ ...output, lines: [...output.lines, ...problemLine(loaded.problems, columns)] });
   } catch (error) {
-    finish({ lines: [`[claude-hud] Error: ${error instanceof Error ? error.message : "Unknown error"}. Type /hud to fix it.`], failed: true });
+    finish({ lines: [`[oh-my-claude] Error: ${error instanceof Error ? error.message : "Unknown error"}. Type /hud to fix it.`], failed: true });
   }
 }
 

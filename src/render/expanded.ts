@@ -4,7 +4,7 @@ import type { Frame } from './frame.ts';
 import { activityLine } from './activity.ts';
 import { separatorLine, visibleWidth } from './ansi.ts';
 import { contextLine } from './context.ts';
-import type { LabelAlign } from './labels.ts';
+import { labelText, type LabelAlign } from './labels.ts';
 import { addedDirsLine, cacheHitRateLine, environmentLine, memoryLine, promptCacheLine, sessionTimeLine } from './lines.ts';
 import { orderParts } from './order.ts';
 import {
@@ -35,7 +35,6 @@ function projectLine(f: Frame): string | null {
   add(versionPart(f), 'version');
   add(extraPart(f), 'extra');
   add(durationPart(f), 'duration');
-  add(phasePart(f));
   add(cacheTimerPart(f));
   add(fastModePart(f));
   add(sandboxPart(f));
@@ -45,7 +44,14 @@ function projectLine(f: Frame): string | null {
   add(authPart(f), 'auth');
   add(customLinePart(f, 'last'));
   if (parts.length === 0) return null;
-  return orderParts(parts, f.config?.projectLineOrder ?? DEFAULT_PROJECT_LINE_ORDER).join(separator(f));
+  const ordered = orderParts(parts, f.config?.projectLineOrder ?? DEFAULT_PROJECT_LINE_ORDER);
+  if (f.config?.display?.flexSpacer === true && f.width !== null && ordered.length > 1) {
+    const head = ordered.slice(0, -1).join(separator(f));
+    const tail = ordered[ordered.length - 1];
+    const gap = f.width - visibleWidth(head) - visibleWidth(tail);
+    if (gap > 1) return `${head}${' '.repeat(gap)}${tail}`;
+  }
+  return ordered.join(separator(f));
 }
 
 function elementLine(f: Frame, element: HudElement, align: LabelAlign = {}): string | null {
@@ -59,7 +65,7 @@ function elementLine(f: Frame, element: HudElement, align: LabelAlign = {}): str
     case 'memory': return memoryLine(f, align);
     case 'environment': return environmentLine(f);
     case 'sessionTime': return sessionTimeLine(f);
-    case 'sessionTokens': return f.config?.display?.showSessionTokens ? sessionTokensSummary(f, f.config?.display?.minimalist ? '' : t('label.tokens')) : null;
+    case 'sessionTokens': return f.config?.display?.showSessionTokens ? sessionTokensSummary(f, f.config?.display?.minimalist ? '' : labelText('label.tokens', f.config?.display?.prefixes)) : null;
     case 'cost': return costPart(f);
     default: return activityLine(f, element);
   }
@@ -78,6 +84,13 @@ function alignRight(entries: Array<{ element: HudElement; line: string }>, right
 interface Row {
   line: string;
   activity: boolean;
+}
+
+/** Appends the latest turn's phase marker to the context row, e.g. `◕‿◕ THINKING 583ch → ANSWER`. */
+function withPhase(f: Frame, line: string, when: boolean): string {
+  if (!when) return line;
+  const phase = phasePart(f);
+  return phase ? `${line}${separator(f)}${phase}` : line;
 }
 
 /** The expanded layout: one row per element in elementOrder, merging adjacent mergeGroups members. */
@@ -111,7 +124,7 @@ export function expandedLines(f: Frame): string[] {
     if (sequence.length <= 1) {
       seen.add(element);
       const line = elementLine(f, element, separateAlign);
-      if (line) rows.push({ line, activity: ACTIVITY.has(element) });
+      if (line) rows.push({ line: withPhase(f, line, element === 'context'), activity: ACTIVITY.has(element) });
       continue;
     }
 
@@ -125,18 +138,21 @@ export function expandedLines(f: Frame): string[] {
 
     if (entries.length === 1) {
       const [{ element: only, line }] = entries;
-      rows.push({ line: elementLine(f, only, separateAlign) ?? line, activity: ACTIVITY.has(only) });
+      const single = elementLine(f, only, separateAlign) ?? line;
+      rows.push({ line: withPhase(f, single, only === 'context'), activity: ACTIVITY.has(only) });
       continue;
     }
     if (entries.length === 0) continue;
 
-    const combined = entries.map(({ line }) => line).join(separator(f));
+    const hasContext = entries.some(({ element: member }) => member === 'context');
+    const combined = withPhase(f, entries.map(({ line }) => line).join(separator(f)), hasContext);
     if (f.width === null || visibleWidth(combined) <= f.width) {
       const aligned = f.width === null ? null : alignRight(entries, rightAlign, f.width, separator(f));
-      rows.push({ line: aligned ?? combined, activity: entries.some(({ element: member }) => ACTIVITY.has(member)) });
+      rows.push({ line: aligned === null ? combined : withPhase(f, aligned, hasContext), activity: entries.some(({ element: member }) => ACTIVITY.has(member)) });
     } else {
       for (const { element: member, line } of entries) {
-        rows.push({ line: elementLine(f, member, stackedAlign) ?? line, activity: ACTIVITY.has(member) });
+        const single = elementLine(f, member, stackedAlign) ?? line;
+        rows.push({ line: withPhase(f, single, member === 'context'), activity: ACTIVITY.has(member) });
       }
     }
   }

@@ -54,7 +54,7 @@ const rich = merge(typical, {
   output_style: { name: 'Explanatory' },
   workspace: {
     git_worktree: 'feat-auth',
-    repo: { host: 'github.com', owner: 'jarrodwatts', name: 'claude-hud' },
+    repo: { host: 'github.com', owner: 'wahaha1024', name: 'oh-my-claude' },
   },
   prompt_cache: {
     warm: true,
@@ -65,7 +65,7 @@ const rich = merge(typical, {
     misses: 1,
     hit_ratio: 0.91,
   },
-  pr: { number: 1234, url: 'https://github.com/jarrodwatts/claude-hud/pull/1234', review_state: 'pending' },
+  pr: { number: 1234, url: 'https://github.com/wahaha1024/oh-my-claude/pull/1234', review_state: 'pending' },
 });
 
 const stdin = {

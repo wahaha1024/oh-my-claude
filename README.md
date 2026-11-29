@@ -1,89 +1,154 @@
 # Oh My Claude
 
-OMP 风格的 Claude Code 状态栏：Nerd Font 图标、逐字段 OMP 配色、上下文/工具/子代理/待办、缓存计时、思考阶段指示。配置入口 `/OMC`。
+An OMP-style status line for Claude Code: a multi-line HUD with Nerd Font icons, per-field colors, context and usage bars, tool and agent activity, todo progress, prompt-cache state, and a full-screen Chinese configuration menu.
 
-![Oh My Claude in action](claude-hud-preview-5-2.png)
+![Oh My Claude status line](preview-5-2.png)
 
-> 中文 | [English](README.zh.md)
+English | [中文](README.zh.md)
+
+## Why
+
+Claude Code's default status line shows one compact row. Oh My Claude turns it into a readable dashboard: what the model is doing, how full the context is, which tools and subagents are running, how much the session has cost, and whether the prompt cache is warm — without leaving the terminal.
+
+It is a **status-line plugin**, not a chat renderer. It cannot collapse tool output or expand thinking blocks; Claude Code draws those itself. See [Scope](#scope) for the exact boundary.
 
 ## Install
 
-Inside Claude Code, run:
+Inside Claude Code:
 
 ```
-/plugin marketplace add jarrodwatts/claude-hud
-/plugin install claude-hud
+/plugin marketplace add wahaha1024/oh-my-claude
+/plugin install oh-my-claude@oh-my-claude
 /reload-plugins
 /hud
 ```
 
-`/hud` checks your setup and points your status line at the HUD, after asking you. It needs Node.js 22.18 or later; if yours is older, `/hud` finds a newer one on your machine or helps you install one.
+`/hud` inspects your setup and points `statusLine` at the plugin after asking you. It needs Node.js 22.18 or later (Claude Code v2.1.260 or later).
 
-<details>
-<summary><strong>Prefer the terminal?</strong></summary>
+From a terminal instead:
 
 ```bash
-claude plugin marketplace add jarrodwatts/claude-hud
-claude plugin install claude-hud@claude-hud
+claude plugin marketplace add wahaha1024/oh-my-claude
+claude plugin install oh-my-claude@oh-my-claude
 ```
 
-Then run `/reload-plugins` and `/hud` inside a session.
+Then run `/reload-plugins` and `/hud` in a session.
 
-</details>
+## What you see
 
-**Updates:** Claude Code doesn't auto-update third-party plugins by default. To turn it on, run `/plugin`, open **Marketplaces**, select **claude-hud**, and choose **Enable auto-update**. Or update by hand with `claude plugin marketplace update claude-hud` and `claude plugin update claude-hud@claude-hud`, then `/reload-plugins`. You don't need to set it up again.
-
-## What You See
-
-The default is two lines:
+Expanded layout (default): one row per group.
 
 ```
-[Opus] │ my-project git:(main*)
-Context █████░░░░░ 45% │ Usage ██░░░░░░░░ 25% (resets in 1h 30m)
+󰵗 [Opus 5.5 󰪣 high] · 󰁑 auth-fix · 󰔚 12m
+ Context █████░░░░░ 45% (90k/200k) · ◕‿◕ THINKING 583ch → ANSWER
+ Cache hit 91.0% Miss 2/18 · Tokens 262k (in: 6k, out: 2k, cache: 254k) · Cost $1.23 | $0.56/hr
+ ✓ Bash ×4 | ✓ Edit ×2 | ✓ Read ×1
+ ◐ explore [haiku]: Finding the auth path (2m 15s)
+ ▸ Fix authentication bug (2/5)
 ```
 
-- **Line 1**: model, a provider label when one is detected (`Bedrock`, `Vertex`, `MiniMax`), project path, and git branch.
-- **Line 2**: context used (green, then yellow, then red as it fills) and your subscriber rate limits.
-
-Optional lines include tools, agents and todos, plus about a hundred other options:
+Compact layout: a single line.
 
 ```
-◐ Edit: auth.ts | ✓ Read ×3 | ✓ Grep ×2        ← tools
-◐ explore [haiku]: Finding auth code (2m 15s)    ← agents
-▸ Fix authentication bug (2/5)                   ← todos
+󰗚 [Opus 5.5] █████░░░░░ 45% | 󰁑 auth-fix | 󰔚 12m |  Cache hit 91.0% | Cost $1.23
 ```
 
-## Change It, Fix It, Report It
+Fields can be reordered, hidden, recolored, and relabeled from the config menu.
 
-Ask Claude, or type `/hud` and say what you want: "show tool activity", "use the compact layout", "the HUD is blank", "the context bar looks wrong". Claude looks up the options, shows you a preview, and saves the change once you approve it. `/hud` also undoes the last change, replays the last real render to explain what you see, and, for a real bug, writes a scrubbed report that you read in full before anything is filed.
+## Configure
 
-Settings live in `~/.claude/plugins/claude-hud/config.json` (under `$CLAUDE_CONFIG_DIR` if set). To turn the HUD off for one session, start Claude Code with `CLAUDE_HUD_DISABLE=1`.
+```text
+/OMC                      # guided menu: display / layout / colors / preview / import / export
+/OMC 极简                   # one-step setting
+/OMC 模型颜色 #ff0000       # color override
+/OMC 预览                   # render the current config with a sample payload
+```
 
-## Security
+For a full-screen keyboard menu, run the configuration script in a real terminal:
 
-The HUD's logic runs in a locked-down Node process. Node's permission model blocks it from starting programs, reading your credentials, and writing anywhere but its own data folder. An import fence keeps Node's network modules and globals out of its reach; that fence blocks every way out found so far, and is tested against each one on every change. A small separate file runs the fixed `git`, `jj` and memory commands it needs. The HUD reads Claude Code's stdin, the session transcript, Claude config files, and git or jj metadata for the current directory, and calls no undocumented APIs.
+```bash
+node ~/.claude/plugins/oh-my-claude/scripts/config.mjs
+```
 
-`--extra-cmd` runs a shell command on every refresh and puts its output on the first line. It is ignored unless `CLAUDE_HUD_ALLOW_EXTRA_CMD=1` is set in the HUD's environment. Treat it as arbitrary code execution and never use a command from an untrusted source.
+Keys: `↑↓` move, `Space`/`Enter` toggle, `p` preview, `e` reorder components, `s` save, `q` quit.
+
+Settings live in `~/.claude/plugins/oh-my-claude/config.json` (under `$CLAUDE_CONFIG_DIR` when set). The menu can also set the status-line refresh interval in `settings.json`.
+
+### Useful options
+
+| Option | Effect |
+|---|---|
+| `lineLayout` | `expanded` (multi-line) or `compact` (single line) |
+| `elementOrder` | Which blocks appear, and in what order |
+| `display.showPhase` | `◕‿◕ THINKING 583ch → ANSWER` on the context row |
+| `display.showCacheMiss` | `Miss 2/18` and the last miss cause |
+| `display.usageEta` | `ETA ~1h20m` projected from the window's average rate |
+| `display.showGitSha` / `showGitRemote` | `@5da0b4e`, `origin owner/repo` |
+| `display.flexSpacer` | Push the last first-line segment to the right edge |
+| `display.prefixes` | Rename labels, e.g. `{"context":"CTX","cost":"花费"}` |
+| `colors.*` | Per-field color overrides (`#rrggbb`, a color name, or 0–255) |
+| `display.separatorStyle` | `dot`, `bar`, or `powerline` |
+| `display.minimalist` | Drop labels, keep values |
+
+Run `node scripts/config.mjs --list` for every key and its current value, or `--export <path>` / `--import <path>` to back up and restore a configuration.
+
+### Enable the `/omc` shorthand
+
+The plugin command is `/oh-my-claude:OMC`. The shorter `/omc` is a user command; install it once:
+
+```bash
+node "$(ls -d ~/.claude/plugins/cache/oh-my-claude/oh-my-claude/*/ | sort -V | tail -1)scripts/install-alias.mjs"
+```
+
+This writes `~/.claude/scripts/omc.mjs` and `~/.claude/commands/omc.md`, and takes effect in the next session.
+
+### Optional transcript mod
+
+`omp-dividers` (in `mods/omp-dividers/`) draws the thinking box, the FINAL ANSWER divider and a per-turn stats footer in the transcript. It needs Claude Code 2.1.287+ and installs from the same marketplace:
+
+```
+/plugin install omp-dividers@oh-my-claude
+```
+
+## Scope
+
+What the plugin controls:
+
+- the status line under the prompt, refreshed by Claude Code;
+- the `/OMC` command and the configuration menu;
+- installed files and settings written by `hud install`.
+
+What it does not control:
+
+- assistant output, tool rendering, and thinking blocks in the transcript;
+- collapsing or expanding Bash output (`Ctrl+O` and `verbose` are Claude Code's own);
+- keyboard shortcuts.
+
+Claude Code's `mod` API can redraw transcript components, but it is a separate mechanism; this plugin ships a status line only.
+
+## Privacy
+
+The rendering logic runs in a locked-down Node process. Node's permission model blocks it from starting programs, reading credentials, and writing outside its own data folder; an import fence keeps network modules and globals out of reach. A small separate collector runs only the fixed `git`, `jj`, and memory probes it needs. The HUD reads Claude Code's stdin, the session transcript, Claude config files, and git or jj metadata for the current directory, and calls no undocumented APIs.
+
+`--extra-cmd` runs a shell command on every refresh. It stays disabled unless `CLAUDE_HUD_ALLOW_EXTRA_CMD=1` is set; treat it as arbitrary code execution.
 
 ## Requirements
 
 - Claude Code v2.1.260 or later
-- Node.js 22.18 or later (Bun can start the HUD, which then runs on Node)
+- Node.js 22.18 or later (Bun can launch the HUD; rendering then runs on Node)
 
 ## Development
 
 ```bash
-git clone https://github.com/jarrodwatts/claude-hud
-cd claude-hud
-npm ci && npm test
+git clone https://github.com/wahaha1024/oh-my-claude
+cd oh-my-claude
+npm ci
+npm test
+npm run typecheck
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+The status line is written in a small, dependency-free TypeScript subset that Node runs directly; there is no build step. See [CONTRIBUTING.md](CONTRIBUTING.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=jarrodwatts/claude-hud&type=Date)](https://star-history.com/#jarrodwatts/claude-hud&Date)

@@ -1,4 +1,4 @@
-// `hud install`: points Claude Code's statusLine at claude-hud, using the runtime running this. A
+// `hud install`: points Claude Code's statusLine at oh-my-claude, using the runtime running this. A
 // capability, so it runs outside the cage, and the skill never pre-approves it: Claude Code asks
 // the user first. Plugins can't set statusLine themselves, so this writes the user's settings.json.
 import fs from 'node:fs';
@@ -57,7 +57,7 @@ export function install({ configDir, argv = [], env = process.env }) {
   const settings = readSettings(settingsPath);
   const command = buildCommand(shell, launcher, env);
   const existing = typeof settings.statusLine?.command === 'string' ? settings.statusLine.command : '';
-  const replaced = existing === '' ? 'none' : existing.includes('oh-my-claude') ? 'claude-hud' : 'other';
+  const replaced = existing === '' ? 'none' : (existing.includes('oh-my-claude') || existing.includes('claude-hud')) ? 'oh-my-claude' : 'other';
   if (replaced === 'other' && !argv.includes('--replace')) {
     throw new Error('statusLine already runs another command. Ask the user, then run install --replace (settings.json is backed up first).');
   }
@@ -77,7 +77,7 @@ export function install({ configDir, argv = [], env = process.env }) {
     fs.writeFileSync(report.previousCommandPath, existing, { mode: 0o600 });
   }
 
-  const statusLine = { ...(replaced === 'claude-hud' ? settings.statusLine : {}), type: 'command', command };
+  const statusLine = { ...(replaced === 'oh-my-claude' ? settings.statusLine : {}), type: 'command', command };
   // Write the real file (settings.json is often a dotfiles symlink) and keep its permissions.
   const target = fs.existsSync(settingsPath) ? fs.realpathSync(settingsPath) : settingsPath;
   const mode = fs.existsSync(target) ? fs.statSync(target).mode & 0o777 : 0o600;

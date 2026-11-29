@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Claude HUD is a Claude Code plugin: a [status line](https://code.claude.com/docs/en/statusline) command that prints a two-line HUD (model, project, git, context, usage), plus opt-in lines for tools, agents, todos, and more.
+Oh My Claude is a Claude Code plugin: a [status line](https://code.claude.com/docs/en/statusline) command that prints a two-line HUD (model, project, git, context, usage), plus opt-in lines for tools, agents, todos, and more.
 
 ## Commands
 
@@ -33,7 +33,7 @@ Logic may write only `data/`. It must never be able to write anything it later r
 Claude Code runs the command after each message, `/compact`, a mode change, a rate-limit reset, or a prompt-cache expiry (debounced 300ms), plus on `refreshInterval` if set. Each run is a fresh pair of processes:
 
 1. `hud.mjs` reads the payload. `stdin.ts` targets Claude Code ≥ 2.1.260 and trusts its fields (`version`, `cost`, `prompt_cache`, `session_name`, `output_style`, `workspace.repo`, `rate_limits`) instead of deriving them.
-2. `config.ts` loads `plugins/claude-hud/config.json` plus the per-directory `claude-hud.json` override. `DEFAULT_CONFIG` holds the defaults and a rules table validates each key; `schema.ts` describes each key for `hud schema`. A bad value shows one line ending in `/hud`.
+2. `config.ts` loads `plugins/oh-my-claude/config.json` plus the per-directory `claude-hud.json` override (kept for compatibility). `DEFAULT_CONFIG` holds the defaults and a rules table validates each key; `schema.ts` describes each key for `hud schema`. A bad value shows one line ending in `/hud`.
 3. `main.ts` gathers only what enabled elements need, in parallel: the transcript (`transcript.ts`), git or jj answers (`git.ts`, `jj.ts` parse what the collector ran), the extra command, memory, auth, config counts, the usage snapshot, the cost ledger, and speed state.
 4. `render/` turns that into lines without I/O. Each element has one implementation in `parts.ts`, `context.ts`, `usage.ts`, `vcs.ts`, `lines.ts`, and `activity.ts`. `expanded.ts` and `compact.ts` only arrange those parts, and `ansi.ts` measures and wraps.
 
@@ -52,6 +52,6 @@ Claude Code runs the command after each message, `/compact`, a mode change, a ra
 
 ## Setup
 
-`hud install` copies `scripts/statusline.mjs` to `<config dir>/plugins/claude-hud/` and points `statusLine.command` at it, with the absolute path of the Node running it. The launcher runs the newest installed version, so plugin updates never need setup again. Plugins can't set `statusLine` themselves, so this step writes the user's `settings.json`.
+`hud install` copies `scripts/statusline.mjs` to `<config dir>/plugins/oh-my-claude/` and points `statusLine.command` at it, with the absolute path of the Node running it. The launcher runs the newest installed version, so plugin updates never need setup again. Plugins can't set `statusLine` themselves, so this step writes the user's `settings.json`.
 
 Runtime: Node.js 22.18+. Bun can launch the HUD, which hands the run to Node.

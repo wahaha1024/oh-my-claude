@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Oh My Claude — OMP-style statusline HUD for Claude Code",
-    "version": "0.19.1"
+    "version": "0.20.0"
   },
   "plugins": [
     {
@@ -13,7 +13,28 @@
       "source": "./",
       "description": "OMP-style statusline HUD for Claude Code: Nerd Font icons, per-field OMP palette, context usage, active tools, running agents, and todo progress.",
       "category": "monitoring",
-      "tags": ["hud", "statusline", "omp", "nerd-font", "context", "tools", "agents", "todos"]
+      "tags": [
+        "hud",
+        "statusline",
+        "omp",
+        "nerd-font",
+        "context",
+        "tools",
+        "agents",
+        "todos"
+      ]
+    },
+    {
+      "name": "omp-dividers",
+      "source": "./mods/omp-dividers",
+      "description": "Optional mod: OMP-style thinking box, FINAL ANSWER divider and per-turn stats footer in the transcript.",
+      "category": "ui",
+      "tags": [
+        "mod",
+        "dividers",
+        "thinking",
+        "footer"
+      ]
     }
   ]
 }

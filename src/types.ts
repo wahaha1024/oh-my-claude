@@ -53,6 +53,13 @@ export interface StdinData {
     ttl?: string;
     expires_at?: number | null;
     hit_ratio?: number | null;
+    requests?: number | null;
+    misses?: number | null;
+    cache_write_tokens?: number | null;
+    last_miss_at?: number | null;
+    last_miss_cause?: string | null;
+    expected_rebuilds?: number | null;
+    recache_tokens_if_cold?: number | null;
   } | null;
   effort?: { level?: string } | null;
   fast_mode?: boolean | null;

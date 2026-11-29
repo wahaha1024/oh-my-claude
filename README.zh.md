@@ -1,92 +1,154 @@
-# Claude HUD
+# Oh My Claude
 
-一个 Claude Code 插件，常驻在输入框下方，实时显示上下文用量、使用率限制、正在运行的工具、子代理以及待办进度。
+OMP 风格的 Claude Code 状态栏：多行 HUD、Nerd Font 图标、逐字段配色、上下文与用量进度条、工具与子代理活动、待办进度、提示缓存状态，以及全屏中文配置菜单。
 
-[![License](https://img.shields.io/github/license/jarrodwatts/claude-hud?v=2)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/jarrodwatts/claude-hud)](https://github.com/jarrodwatts/claude-hud/stargazers)
+![Oh My Claude 状态栏](preview-5-2.png)
 
-![Claude HUD 运行效果](claude-hud-preview-5-2.png)
+[English](README.md) | 中文
 
-> 🌐 [English](README.md) | 中文文档
+## 为什么
+
+Claude Code 自带的状态栏只有一行。Oh My Claude 把它变成一块可读的仪表盘：模型在做什么、上下文用了多少、有哪些工具和子代理在跑、这次会话花了多少钱、提示缓存是否命中——都不用离开终端。
+
+它是**状态栏插件**，不是对话渲染器。它不能折叠工具输出，也不能展开 thinking 正文；那些由 Claude Code 自己绘制。边界见[范围](#范围)。
 
 ## 安装
 
-在 Claude Code 中运行：
+在 Claude Code 内执行：
 
 ```
-/plugin marketplace add jarrodwatts/claude-hud
-/plugin install claude-hud
+/plugin marketplace add wahaha1024/oh-my-claude
+/plugin install oh-my-claude@oh-my-claude
 /reload-plugins
 /hud
 ```
 
-`/hud` 会检查你的环境，并在征得你同意后把状态栏指向 HUD。它需要 Node.js 22.18 或更高版本；如果你的版本较旧，`/hud` 会在你的机器上找到更新的版本，或帮你安装一个。
+`/hud` 会检查环境，征得同意后把 `statusLine` 指向插件。需要 Node.js 22.18 或更高版本（Claude Code v2.1.260+）。
 
-<details>
-<summary><strong>更喜欢用终端？</strong></summary>
+也可以从终端安装：
 
 ```bash
-claude plugin marketplace add jarrodwatts/claude-hud
-claude plugin install claude-hud@claude-hud
+claude plugin marketplace add wahaha1024/oh-my-claude
+claude plugin install oh-my-claude@oh-my-claude
 ```
 
-然后在会话中运行 `/reload-plugins` 和 `/hud`。
-
-</details>
-
-**更新：** 默认情况下，Claude Code 不会自动更新第三方插件。要开启自动更新，运行 `/plugin`，打开 **Marketplaces**，选择 **claude-hud**，然后选择 **Enable auto-update**。也可以手动运行 `claude plugin marketplace update claude-hud` 和 `claude plugin update claude-hud@claude-hud`，然后运行 `/reload-plugins`。无需重新设置。
+然后在会话里执行 `/reload-plugins` 和 `/hud`。
 
 ## 显示效果
 
-默认显示两行：
+扩展布局（默认）：一行一组。
 
 ```
-[Opus] │ my-project git:(main*)
-Context █████░░░░░ 45% │ Usage ██░░░░░░░░ 25% (resets in 1h 30m)
+󰵗 [Opus 5.5 󰪣 high] · 󰁑 auth-fix · 󰔚 12m
+ Context █████░░░░░ 45% (90k/200k) · ◕‿◕ THINKING 583ch → ANSWER
+ Cache hit 91.0% Miss 2/18 · Tokens 262k (in: 6k, out: 2k, cache: 254k) · Cost $1.23 | $0.56/hr
+ ✓ Bash ×4 | ✓ Edit ×2 | ✓ Read ×1
+ ◐ explore [haiku]: Finding the auth path (2m 15s)
+ ▸ Fix authentication bug (2/5)
 ```
 
-- **第 1 行**：模型、检测到时的提供商标签（`Bedrock`、`Vertex`、`MiniMax`）、项目路径和 git 分支。
-- **第 2 行**：上下文用量（随占用依次变为绿、黄、红）以及订阅用户的使用率限制。
-
-可选行包括工具、子代理和待办，此外还有大约一百个选项：
+紧凑布局：单行。
 
 ```
-◐ Edit: auth.ts | ✓ Read ×3 | ✓ Grep ×2        ← 工具
-◐ explore [haiku]: Finding auth code (2m 15s)    ← 子代理
-▸ Fix authentication bug (2/5)                   ← 待办
+󰗚 [Opus 5.5] █████░░░░░ 45% | 󰁑 auth-fix | 󰔚 12m |  Cache hit 91.0% | Cost $1.23
 ```
 
-## 修改、修复与反馈
+字段可以重排、隐藏、改色、改标签。
 
-直接告诉 Claude，或输入 `/hud` 并说明你想要什么：“显示工具活动”、“使用紧凑布局”、“HUD 是空白的”、“上下文条看起来不对”。Claude 会查找相关选项，给你看预览，并在你同意后保存修改。`/hud` 还可以撤销上一次修改，重放最近一次真实渲染来解释你看到的内容；如果确实是 bug，它会生成一份脱敏报告，你完整读过之后才会提交。
+## 配置
 
-设置保存在 `~/.claude/plugins/claude-hud/config.json`（如设置了 `$CLAUDE_CONFIG_DIR` 则在其下）。要在某个会话中关闭 HUD，用 `CLAUDE_HUD_DISABLE=1` 启动 Claude Code。
+```text
+/OMC                      # 分组菜单：显示 / 布局 / 颜色 / 预览 / 导入导出
+/OMC 极简                   # 单步设置
+/OMC 模型颜色 #ff0000       # 颜色覆盖
+/OMC 预览                   # 用样例数据渲染当前配置
+```
 
-## 安全
+需要全屏键盘菜单时，在真实终端运行：
 
-HUD 的逻辑运行在一个被锁定的 Node 进程中。Node 的权限模型阻止它启动程序、读取你的凭据，以及写入它自己数据目录以外的任何位置。导入围栏让它拿不到 Node 的网络模块和网络全局对象；这道围栏挡住了目前发现的每一种逃逸方式，每次改动都会逐一测试。一个单独的小文件负责运行它所需的固定 `git`、`jj` 和内存命令。HUD 读取 Claude Code 的 stdin、会话 transcript、Claude 配置文件以及当前目录的 git 或 jj 元数据，不调用未公开的 API。
+```bash
+node ~/.claude/plugins/oh-my-claude/scripts/config.mjs
+```
 
-`--extra-cmd` 会在每次刷新时运行一条 shell 命令，并把输出显示在第一行。除非 HUD 的环境中设置了 `CLAUDE_HUD_ALLOW_EXTRA_CMD=1`，否则它会被忽略。请把它视为任意代码执行，切勿使用来源不可信的命令。
+按键：`↑↓` 移动，`空格`/`回车` 切换，`p` 预览，`e` 组件排序，`s` 保存，`q` 退出。
 
-## 运行环境要求
+配置保存在 `~/.claude/plugins/oh-my-claude/config.json`（设置了 `$CLAUDE_CONFIG_DIR` 时在其下）。菜单也可以把状态栏刷新间隔写进 `settings.json`。
 
-- Claude Code v2.1.260 或更高版本
-- Node.js 22.18 或更高版本（Bun 可以启动 HUD，HUD 随后在 Node 上运行）
+### 常用选项
+
+| 选项 | 作用 |
+|---|---|
+| `lineLayout` | `expanded`（多行）或 `compact`（单行） |
+| `elementOrder` | 显示哪些块、按什么顺序 |
+| `display.showPhase` | 在上下文行显示 `◕‿◕ THINKING 583ch → ANSWER` |
+| `display.showCacheMiss` | `Miss 2/18` 及最近未命中原因 |
+| `display.usageEta` | 按窗口平均速率预测 `ETA ~1h20m` |
+| `display.showGitSha` / `showGitRemote` | `@5da0b4e`、`origin owner/repo` |
+| `display.flexSpacer` | 把首行最后一段推到右边缘 |
+| `display.prefixes` | 改标签文字，例如 `{"context":"CTX","cost":"花费"}` |
+| `colors.*` | 逐字段颜色覆盖（`#rrggbb`、颜色名或 0–255） |
+| `display.separatorStyle` | `dot`、`bar` 或 `powerline` |
+| `display.minimalist` | 去掉标签，只留数值 |
+
+查看全部键与当前值：`node scripts/config.mjs --list`；备份与恢复：`--export <path>` / `--import <path>`。
+
+### 启用 `/omc` 简写
+
+插件命令的完整写法是 `/oh-my-claude:OMC`。更短的 `/omc` 是用户级命令，安装一次即可：
+
+```bash
+node "$(ls -d ~/.claude/plugins/cache/oh-my-claude/oh-my-claude/*/ | sort -V | tail -1)scripts/install-alias.mjs"
+```
+
+它会写入 `~/.claude/scripts/omc.mjs` 与 `~/.claude/commands/omc.md`，下次会话生效。
+
+### 可选的对话流 mod
+
+`omp-dividers`（`mods/omp-dividers/`）会在对话流里绘制思考框、FINAL ANSWER 分隔和每轮统计行，需要 Claude Code 2.1.287+，从同一市场安装：
+
+```
+/plugin install omp-dividers@oh-my-claude
+```
+
+## 范围
+
+插件控制的部分：
+
+- 输入框下方的状态栏，由 Claude Code 触发刷新；
+- `/OMC` 命令与配置菜单；
+- `hud install` 写入的启动脚本与设置。
+
+插件不控制的部分：
+
+- 对话正文、工具输出、thinking 块的渲染；
+- 折叠或展开 Bash 输出（`Ctrl+O` 和 `verbose` 属于 Claude Code）；
+- 键盘快捷键。
+
+Claude Code 的 `mod` 接口可以重绘对话流组件，但那是另一套机制；本插件只提供状态栏。
+
+## 隐私
+
+渲染逻辑运行在受限的 Node 进程中。Node 权限模型禁止它启动程序、读取凭据、写入自身数据目录之外的位置；导入白名单把网络模块和全局对象挡在外面。单独的采集器只运行固定的 `git`、`jj` 和内存探测。HUD 读取 Claude Code 的 stdin、会话 transcript、Claude 配置文件，以及当前目录的 git/jj 元数据，不调用未公开 API。
+
+`--extra-cmd` 会在每次刷新时执行 shell 命令。除非设置 `CLAUDE_HUD_ALLOW_EXTRA_CMD=1`，否则它不生效；请把它当作任意代码执行。
+
+## 环境要求
+
+- Claude Code v2.1.260 或更高
+- Node.js 22.18 或更高（Bun 可以启动 HUD，渲染仍走 Node）
 
 ## 开发
 
 ```bash
-git clone https://github.com/jarrodwatts/claude-hud
-cd claude-hud
-npm ci && npm test
+git clone https://github.com/wahaha1024/oh-my-claude
+cd oh-my-claude
+npm ci
+npm test
+npm run typecheck
 ```
 
-参见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+状态栏用一小份无依赖的 TypeScript 子集写成，由 Node 直接运行，没有构建步骤。详见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
-## 许可证
+## 许可
 
-MIT，参见 [LICENSE](LICENSE)。
-
-## Star 历史
-
-[![Star History Chart](https://api.star-history.com/svg?repos=jarrodwatts/claude-hud&type=Date)](https://star-history.com/#jarrodwatts/claude-hud&Date)
+MIT，见 [LICENSE](LICENSE)。

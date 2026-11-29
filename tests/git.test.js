@@ -46,7 +46,16 @@ test('getGitStatus returns null without a cwd or outside a repo', async () => {
 
 test('getGitStatus reports a clean branch', async () => {
   await withRepo(async ({ dir }) => {
-    assert.deepEqual(await getGitStatus(dir), { branch: 'main', isDirty: false, ahead: 0, behind: 0, branchUrl: undefined });
+    const status = await getGitStatus(dir);
+    assert.equal(status?.branch, 'main');
+    assert.equal(status?.isDirty, false);
+    assert.equal(status?.ahead, 0);
+    assert.equal(status?.behind, 0);
+    assert.equal(status?.branchUrl, undefined);
+    assert.equal(status?.staged, 0);
+    assert.equal(status?.unstaged, 0);
+    assert.equal(status?.conflicts, 0);
+    assert.match(status?.sha ?? '', /^[0-9a-f]{7}$/);
   });
 });
 

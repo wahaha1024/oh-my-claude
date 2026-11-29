@@ -182,8 +182,16 @@ export interface HudConfig {
     effortBrackets: boolean;
     showCostRate: boolean;
     showCacheTimer: boolean;
+    showCacheMiss: boolean;
+    usageEta: boolean;
     showFastMode: boolean;
     showSandbox: boolean;
+    showPhase: boolean;
+    flexSpacer: boolean;
+    showGitSha: boolean;
+    showGitRemote: boolean;
+    // Per-label text overrides, e.g. { context: "CTX", cost: "花费" }.
+    prefixes: Record<string, string>;
     minimalist: boolean;
     showAgentEffort: boolean;
     showMemoryUsage: boolean;
@@ -293,8 +301,15 @@ export const DEFAULT_CONFIG: HudConfig = {
     effortBrackets: false,
     showCostRate: true,
     showCacheTimer: false,
+    showCacheMiss: false,
+    usageEta: false,
     showFastMode: false,
     showSandbox: false,
+    showPhase: true,
+    flexSpacer: false,
+    showGitSha: false,
+    showGitRemote: false,
+    prefixes: {},
     minimalist: false,
     showAgentEffort: false,
     showMemoryUsage: false,
@@ -458,6 +473,14 @@ const RULES: Record<string, Rule> = {
   'display.hourCycle': oneOf(HOUR_CYCLES),
   'display.advisorOverride': text(80),
   'display.autoCompactWindow': rule('a positive whole number, or null', (value) => (Number.isInteger(value) && (value as number) > 0 ? value : null)),
+  'display.prefixes': rule('an object of label names to text (40 chars each)', (value) => {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+    const out: Record<string, string> = {};
+    for (const [key, text] of Object.entries(value)) {
+      if (/^[a-zA-Z]+$/.test(key) && typeof text === 'string' && text.trim()) out[key] = text.slice(0, 40);
+    }
+    return out;
+  }),
   'colors.barFilled': barChar,
   'colors.barEmpty': barChar,
   'colors.*': color,

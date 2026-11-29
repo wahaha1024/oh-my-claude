@@ -55,6 +55,34 @@ export function isPaceAlert(pace: UsagePace | null): boolean {
   return pace === 'warning' || pace === 'critical';
 }
 
+/**
+ * Time until the limit is exhausted at the window's average rate, e.g. `ETA ~1h20m`.
+ * Null without a usable rate (no data, already at 100%, a reset outside the window).
+ */
+export function formatExhaustEta(
+  percent: number | null,
+  resetAt: Date | null,
+  windowMs: number,
+  now: number = Date.now(),
+): string | null {
+  if (percent === null || !resetAt || percent <= 0 || percent >= 100) return null;
+  const remainingMs = resetAt.getTime() - now;
+  if (!Number.isFinite(remainingMs) || remainingMs <= 0 || remainingMs >= windowMs) return null;
+  const elapsedMs = windowMs - remainingMs;
+  if (elapsedMs <= 0) return null;
+  const ratePerMs = percent / elapsedMs;
+  if (!Number.isFinite(ratePerMs) || ratePerMs <= 0) return null;
+  const etaMs = (100 - percent) / ratePerMs;
+  // Past the reset the window refills, so the limit is not actually exhausted.
+  if (etaMs > remainingMs) return null;
+  const totalMinutes = Math.max(0, Math.round(etaMs / 60000));
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  const text = days > 0 ? `${days}d${hours}h` : hours > 0 ? `${hours}h${minutes}m` : `${minutes}m`;
+  return `ETA ~${text}`;
+}
+
 /** Pace of every usage window, plus the display rules pace imposes. */
 export interface UsagePaces {
   fiveHour: UsagePace | null;
