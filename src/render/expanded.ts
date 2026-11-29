@@ -35,10 +35,26 @@ function fgFor(bg: string): string {
   return 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '\x1b[38;2;31;35;40m' : '\x1b[38;2;242;242;242m';
 }
 
-/** Solid block: strip the segment's own colours, fill with bg and a contrasting foreground. */
+/** Solid block: strip the segment's own colours, fill with bg, a contrasting foreground, and one space of inner padding on each side. */
 function withBlock(text: string, bg: string): string {
   const clean = text.replace(/\x1b\[[0-9;]*m/g, '');
-  return `${bgAnsi(bg)}${fgFor(bg)}${clean}\x1b[0m`;
+  return `${bgAnsi(bg)}${fgFor(bg)} ${clean} \x1b[0m`;
+}
+
+/** Keep neighbouring blocks from sharing a background colour. */
+function distinctBgs(desired: string[]): string[] {
+  const pal = IS_DARK ? BG_DARK : BG_LIGHT;
+  const out: string[] = [];
+  for (let i = 0; i < desired.length; i += 1) {
+    let bg = desired[i];
+    if (i > 0 && bg === out[i - 1]) {
+      const idx = pal.indexOf(bg);
+      bg = pal[(idx + 1) % pal.length];
+      if (bg === out[i - 1]) bg = pal[(idx + 2) % pal.length];
+    }
+    out.push(bg);
+  }
+  return out;
 }
 
 function arrow(prev: string, next: string): string {
@@ -46,7 +62,7 @@ function arrow(prev: string, next: string): string {
   const n = parseInt(next.slice(1), 16);
   const pr = (p >> 16) & 255, pg = (p >> 8) & 255, pb = p & 255;
   const nr = (n >> 16) & 255, ng = (n >> 8) & 255, nb = n & 255;
-  return `\x1b[38;2;${pr};${pg};${pb}m\x1b[48;2;${nr};${ng};${nb}m\x1b[0m`;
+  return `\x1b[38;2;${nr};${ng};${nb}m\x1b[48;2;${pr};${pg};${pb}m\x1b[0m`;
 }
 
 function powerlineJoin(parts: Array<{ text: string; bg: string }>): string {
@@ -85,7 +101,10 @@ function projectLine(f: Frame): string | null {
   add(customLinePart(f, 'last'));
   if (parts.length === 0) return null;
   const ordered = orderParts(parts, f.config?.projectLineOrder ?? DEFAULT_PROJECT_LINE_ORDER).map((text) => padSegment(f, text));
-  if (f.config?.display?.powerlineBg === true && ordered.length > 1) return powerlineJoin(ordered.map((text, i) => ({ text, bg: bgAt(i) })));
+  if (f.config?.display?.powerlineBg === true && ordered.length > 1) {
+    const bgs = distinctBgs(ordered.map((_, i) => bgAt(i)));
+    return powerlineJoin(ordered.map((text, i) => ({ text, bg: bgs[i] })));
+  }
   if (f.config?.display?.flexSpacer === true && f.width !== null && ordered.length > 1) {
     const head = ordered.slice(0, -1).join(separator(f));
     const tail = ordered[ordered.length - 1];
@@ -195,7 +214,8 @@ export function expandedLines(f: Frame): string[] {
     entries.splice(0, entries.length, ...padded);
     const hasContext = entries.some(({ element: member }) => member === 'context');
     if (f.config?.display?.powerlineBg === true) {
-      const segs = entries.map(({ element, line }, i) => ({ text: withPhase(f, line, element === 'context'), bg: elemBg(element, i) }));
+      const bgs = distinctBgs(entries.map(({ element }, i) => elemBg(element, i)));
+      const segs = entries.map(({ element, line }, i) => ({ text: withPhase(f, line, element === 'context'), bg: bgs[i] }));
       rows.push({ line: powerlineJoin(segs), activity: entries.some(({ element }) => ACTIVITY.has(element)) });
       continue;
     }
