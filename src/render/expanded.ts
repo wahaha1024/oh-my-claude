@@ -38,7 +38,7 @@ function fgFor(bg: string): string {
 /** Solid block: strip the segment's own colours, fill with bg, a contrasting foreground, and one space of inner padding on each side. */
 function withBlock(text: string, bg: string): string {
   const clean = text.replace(/\x1b\[[0-9;]*m/g, '');
-  return `${bgAnsi(bg)}${fgFor(bg)} ${clean} \x1b[0m`;
+  return `${bgAnsi(bg)}${fgFor(bg)}  ${clean}  \x1b[0m`;
 }
 
 /** Keep neighbouring blocks from sharing a background colour. */
