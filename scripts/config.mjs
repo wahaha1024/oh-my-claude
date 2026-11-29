@@ -16,6 +16,7 @@ const SETTINGS = path.join(configDir, 'settings.json');
 
 const bool = (def) => ({ type: 'bool', def });
 const enums = (def, options) => ({ type: 'enum', def, options });
+const str = (def) => ({ type: 'string', def });
 const color = (def) => ({ type: 'color', def });
 
 // 中文菜单项：键路径 -> { 标签, 规格 }
@@ -46,6 +47,9 @@ const ITEMS = [
   ['display.showCompactions', '压缩计数', bool(false)],
   ['display.minimalist', '极简模式(去标签)', bool(false)],
   ['display.powerlineBg', 'Powerline背景色', bool(false)],
+  ['display.separator', '自定义分隔符字符串', str('')],
+  ['display.padding', '内边距字符串', str('')],
+  ['display.paddingSide', '内边距方向', enums('both', ['both', 'left', 'right'])],
   ['display.separatorStyle', '分隔符样式', enums('dot', ['bar', 'dot', 'powerline'])],
   ['display.showFastMode', '快速模式指示', bool(false)],
   ['display.showSandbox', '沙箱状态指示', bool(false)],
@@ -67,7 +71,7 @@ const ITEMS = [
 
 const GROUPS = [
   { name: '显示内容', keys: ['display.showModel', 'display.showEffortLevel', 'display.effortBrackets', 'display.showProvider', 'display.showProject', 'pathLevels', 'display.showSessionName', 'display.showDuration', 'display.showPhase', 'display.showContextBar', 'display.contextBarStyle', 'display.contextBarGradient', 'display.contextValue', 'display.showCacheHitRate', 'display.showCacheTimer', 'display.showPromptCache', 'display.showSessionTokens', 'display.showCost', 'display.showCostRate', 'display.showSpeed', 'display.showTools', 'display.showAgents', 'display.showTodos', 'display.showCompactions'] },
-  { name: '布局与样式', keys: ['lineLayout', 'statusLine.refresh' + 'Interval', 'display.separatorStyle', 'display.minimalist', 'display.showFastMode', 'display.showSandbox', 'display.showMemoryUsage', 'display.timeFormat'] },
+  { name: '布局与样式', keys: ['lineLayout', 'statusLine.refresh' + 'Interval', 'display.separatorStyle', 'display.separator', 'display.padding', 'display.paddingSide', 'display.powerlineBg', 'display.minimalist', 'display.showFastMode', 'display.showSandbox', 'display.showMemoryUsage', 'display.timeFormat'] },
   { name: '颜色', keys: ['colors.model', 'colors.project', 'colors.gitBranch', 'colors.context', 'colors.usage', 'colors.warning', 'colors.critical', 'colors.label', 'colors.custom'] },
 ];
 
@@ -138,6 +142,7 @@ function parseValue(spec, raw, fallback) {
     if (['0', 'false', 'off', 'no'].includes(t)) return false;
     return fallback;
   }
+  if (spec.type === 'string') return String(raw);
   if (spec.type === 'color') return parseColor(raw, fallback);
   const text = String(raw);
   const match = spec.options.find((o) => String(o) === text);
@@ -481,6 +486,7 @@ async function main() {
     }
     const v = current(key, spec);
     let next;
+    if (spec.type === 'string') { console.log('  字符串项请用 --set key=value 设置'); continue; }
     if (spec.type === 'bool') next = !v;
     else { const idx = spec.options.findIndex((o) => String(o) === String(v)); next = spec.options[(idx + 1) % spec.options.length]; }
     setPath(cfg, key, next);

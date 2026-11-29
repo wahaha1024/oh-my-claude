@@ -194,6 +194,9 @@ export interface HudConfig {
     prefixes: Record<string, string>;
     minimalist: boolean;
     powerlineBg: boolean;
+    separator: string;
+    padding: string;
+    paddingSide: 'both' | 'left' | 'right';
     showAgentEffort: boolean;
     showMemoryUsage: boolean;
     showPromptCache: boolean;
@@ -313,6 +316,9 @@ export const DEFAULT_CONFIG: HudConfig = {
     prefixes: {},
     minimalist: false,
     powerlineBg: false,
+    separator: '',
+    padding: '',
+    paddingSide: 'both',
     showAgentEffort: false,
     showMemoryUsage: false,
     showPromptCache: false,
@@ -454,6 +460,9 @@ const RULES: Record<string, Rule> = {
   'display.authUserLength': count,
   'display.effortFormat': oneOf(EFFORT_FORMATS),
   'display.separatorStyle': oneOf(SEPARATOR_STYLES),
+  'display.separator': text(16),
+  'display.padding': text(8),
+  'display.paddingSide': oneOf(['both', 'left', 'right'] as const),
   'display.contextBarStyle': oneOf(CONTEXT_BAR_STYLES),
   'display.mergeGroups': mergeGroups,
   'display.rightAlign': names(ELEMENTS, false),

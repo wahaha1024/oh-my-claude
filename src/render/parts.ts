@@ -38,8 +38,26 @@ function effortSuffix(f: Frame): string {
 
 /** Separator between segments, per display.separatorStyle. */
 export function separator(f: Frame): string {
+  const custom = f.config?.display?.separator;
+  if (custom) {
+    if (custom === '|') return ' | ';
+    if (custom === ',') return ', ';
+    if (custom === '-') return ' - ';
+    if (custom === ' ') return ' ';
+    return custom;
+  }
   const s = f.config?.display?.separatorStyle;
   return s === 'dot' ? ' · ' : s === 'powerline' ? '  ' : ' │ ';
+}
+
+/** Apply display.padding around one field, per display.paddingSide. */
+export function padSegment(f: Frame, text: string): string {
+  const pad = f.config?.display?.padding;
+  if (!pad) return text;
+  const side = f.config?.display?.paddingSide ?? 'both';
+  const lead = side === 'both' || side === 'left' ? pad : '';
+  const trail = side === 'both' || side === 'right' ? pad : '';
+  return `${lead}${text}${trail}`;
 }
 
 /** `[Opus 5.5 ◑ high | Bedrock]`, or with the provider first when showProvider is on. */

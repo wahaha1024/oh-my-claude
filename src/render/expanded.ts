@@ -9,7 +9,7 @@ import { addedDirsLine, cacheHitRateLine, environmentLine, memoryLine, promptCac
 import { orderParts } from './order.ts';
 import {
   advisorPart, authPart, cacheTimerPart, compactionsPart, costPart, customLinePart, durationPart, extraPart, fastModePart,
-  modelBadge, phasePart, projectParts, sandboxPart, sessionNamePart, sessionTokensSummary, separator, speedPart, versionPart, type Part,
+  modelBadge, phasePart, padSegment, projectParts, sandboxPart, sessionNamePart, sessionTokensSummary, separator, speedPart, versionPart, type Part,
 } from './parts.ts';
 import { usageParts } from './usage.ts';
 import { gitFilesLine } from './vcs.ts';
@@ -68,7 +68,7 @@ function projectLine(f: Frame): string | null {
   add(authPart(f), 'auth');
   add(customLinePart(f, 'last'));
   if (parts.length === 0) return null;
-  const ordered = orderParts(parts, f.config?.projectLineOrder ?? DEFAULT_PROJECT_LINE_ORDER);
+  const ordered = orderParts(parts, f.config?.projectLineOrder ?? DEFAULT_PROJECT_LINE_ORDER).map((text) => padSegment(f, text));
   if (f.config?.display?.powerlineBg === true && ordered.length > 1) return powerlineJoin(ordered);
   if (f.config?.display?.flexSpacer === true && f.width !== null && ordered.length > 1) {
     const head = ordered.slice(0, -1).join(separator(f));
@@ -169,6 +169,8 @@ export function expandedLines(f: Frame): string[] {
     }
     if (entries.length === 0) continue;
 
+    const padded = entries.map((entry) => ({ ...entry, line: padSegment(f, entry.line) }));
+    entries.splice(0, entries.length, ...padded);
     const hasContext = entries.some(({ element: member }) => member === 'context');
     if (f.config?.display?.powerlineBg === true) {
       const segs = entries.map(({ element, line }) => withPhase(f, line, element === 'context'));
