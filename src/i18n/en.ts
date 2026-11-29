@@ -2,12 +2,12 @@ import type { Messages } from "./types.ts";
 
 export const en: Messages = {
   // Labels
-  "label.context": "Context",
+  "label.context": "\u{E70F} Context",
   "label.usage": "Usage",
   "label.weekly": "Weekly",
   "label.approxRam": "Approx RAM",
   "label.promptCache": "Cache",
-  "label.cacheHitRate": "Cache hit",
+  "label.cacheHitRate": "\u{F1C0} Cache hit",
   "label.rules": "rules",
   "label.hooks": "hooks",
   "label.cost": "Cost",
@@ -29,9 +29,9 @@ export const en: Messages = {
   "format.resetsIn": "resets in",
   "format.absoluteTime": "at {time}",
   "format.untilTime": "until {time}",
-  "format.in": "in",
-  "format.cache": "cache",
-  "format.out": "out",
+  "format.in": "\u{F090} in",
+  "format.cache": "\u{F1C0} cache",
+  "format.out": "\u{F08B} out",
   "format.tok": "tok",
   "format.tokPerSec": "tok/s",
   "format.justNow": "just now",

@@ -57,6 +57,11 @@ function withOverride(text: string, value: HudColorValue | undefined, fallback: 
   return colorize(text, resolveAnsi(value, fallback));
 }
 
+/** Paint text with an arbitrary color value (named preset, 256-index, or #rrggbb); dim fallback. */
+export function paint(text: string, value: HudColorValue | undefined, fallback: string = DIM): string {
+  return withOverride(text, value, fallback);
+}
+
 export function green(text: string): string {
   return colorize(text, GREEN);
 }

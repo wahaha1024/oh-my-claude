@@ -1,7 +1,7 @@
 {
-  "name": "claude-hud",
-  "version": "0.15.5",
-  "description": "Real-time statusline HUD for Claude Code",
+  "name": "oh-my-claude",
+  "version": "0.16.0",
+  "description": "Oh My Claude — OMP-style statusline HUD for Claude Code (fork of claude-hud)",
   "type": "module",
   "main": "hud.mjs",
   "files": [
@@ -26,7 +26,7 @@
     "statusline",
     "hud"
   ],
-  "author": "Jarrod Watts",
+  "author": "wahaha1024",
   "license": "MIT",
   "engines": {
     "node": ">=22.18.0"

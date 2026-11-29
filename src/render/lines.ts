@@ -2,7 +2,8 @@ import { formatBytes } from '../memory.ts';
 import { t } from '../i18n/index.ts';
 import { displayLabel } from '../utils/sanitize.ts';
 import type { Frame } from './frame.ts';
-import { critical, dim, getContextColor, getQuotaColor, label, quotaBar, RESET, warning } from './colors.ts';
+import { critical, dim, getContextColor, getQuotaColor, label, paint, quotaBar, RESET, warning } from './colors.ts';
+import { OMP } from './omp-palette.ts';
 import { outputStyle } from './derive.ts';
 import { barLabel, type LabelAlign } from './labels.ts';
 import { addedDirs, configCountParts } from './parts.ts';
@@ -58,7 +59,7 @@ export function promptCacheLine(f: Frame): string | null {
 export function cacheHitRateLine(f: Frame): string | null {
   const ratio = f.stdin.prompt_cache?.hit_ratio;
   if (f.config?.display?.showCacheHitRate !== true || typeof ratio !== 'number' || !Number.isFinite(ratio)) return null;
-  return `${label(t('label.cacheHitRate'), f.config?.colors)} ${Math.min(100, Math.max(0, ratio * 100)).toFixed(1)}%`;
+  return paint(`${t('label.cacheHitRate')} ${Math.min(100, Math.max(0, ratio * 100)).toFixed(1)}%`, OMP.cache);
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');

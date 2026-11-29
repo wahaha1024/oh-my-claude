@@ -10,7 +10,8 @@ import { getFileHref, safeHyperlink } from '../utils/hyperlinks.ts';
 import { displayLabel, sanitizeDisplayText } from '../utils/sanitize.ts';
 import { truncateString } from '../utils/truncate.ts';
 import type { Frame, Layout } from './frame.ts';
-import { custom, dim, label, model as modelColor, project as projectColor } from './colors.ts';
+import { custom, dim, label, model as modelColor, paint, project as projectColor } from './colors.ts';
+import { OMP } from './omp-palette.ts';
 import { claudeCodeVersion, effort, sessionCostUsd, sessionDuration, sessionName } from './derive.ts';
 import { vcsPart } from './vcs.ts';
 
@@ -37,7 +38,7 @@ export function modelBadge(f: Frame): string {
     const shown = display.providerName?.trim() || provider;
     text = shown ? `${shown} | ${core}` : core;
   }
-  return modelColor(`[${text}]`, f.config?.colors);
+  return modelColor(`\u{F0D57} [${text}]`, f.config?.colors);
 }
 
 const pathSegments = (path: string): string[] => path.split(/[/\\]/).filter(Boolean);
@@ -105,7 +106,7 @@ export function projectParts(f: Frame, layout: Layout): string[] {
     const pathLevels = f.config?.pathLevels ?? 1;
     const path = formatProjectPath(f.stdin.cwd, pathLevels);
     const launch = display?.showLaunchDir ? launchDirName(f.stdin.cwd, f.stdin.workspace?.project_dir, pathLevels) : null;
-    const text = projectColor(launch ? `${launch} › ${path}` : path, colors);
+    const text = projectColor(`\u{F115} ${launch ? `${launch} › ${path}` : path}`, colors);
     project = layout === 'expanded' ? safeHyperlink(getFileHref(f.stdin.cwd), text) : text;
   }
   if (layout === 'expanded' && display?.showAddedDirs !== false && (display?.addedDirsLayout ?? 'inline') === 'inline') {
@@ -147,7 +148,8 @@ export function advisorPart(f: Frame): string | null {
 const labeled = (f: Frame, text: string | null | undefined): string | null => (text ? label(text, f.config?.colors) : null);
 
 export function sessionNamePart(f: Frame): string | null {
-  return f.config?.display?.showSessionName ? labeled(f, sessionName(f)) : null;
+  const name = sessionName(f);
+  return f.config?.display?.showSessionName && name ? paint(`\u{F0051} ${name}`, OMP.sessionName) : null;
 }
 
 export function versionPart(f: Frame): string | null {
@@ -157,7 +159,7 @@ export function versionPart(f: Frame): string | null {
 
 export function durationPart(f: Frame): string | null {
   const duration = f.config?.display?.showDuration === true ? sessionDuration(f) : '';
-  return labeled(f, duration && `⏱️  ${duration}`);
+  return duration ? paint(`\u{F017} ${duration}`, OMP.time) : null;
 }
 
 export function extraPart(f: Frame): string | null {
@@ -173,12 +175,12 @@ export function costPart(f: Frame): string | null {
     display?.showDailyCost === true && f.costTotals ? `${t('label.today')} ${formatUsd(f.costTotals.todayUsd)}` : null,
     display?.showWeeklyCost === true && f.costTotals?.weekUsd != null ? `${t('label.week')} ${formatUsd(f.costTotals.weekUsd)}` : null,
   ].filter(Boolean);
-  return labeled(f, parts.join(' | '));
+  return parts.length ? paint(parts.join(' | '), OMP.cost) : null;
 }
 
 export function speedPart(f: Frame): string | null {
   if (!f.config?.display?.showSpeed || f.outputSpeed === null) return null;
-  return labeled(f, `${t('format.out')}: ${f.outputSpeed.toFixed(1)} ${t('format.tokPerSec')}`);
+  return paint(`\u{F0E4} ${f.outputSpeed.toFixed(1)} ${t('format.tokPerSec')}`, OMP.rate);
 }
 
 export function authPart(f: Frame): string | null {
@@ -211,10 +213,13 @@ export function sessionTokensSummary(f: Frame, prefix: string): string | null {
   if (!tokens) return null;
   const total = tokens.inputTokens + tokens.outputTokens + tokens.cacheCreationTokens + tokens.cacheReadTokens;
   if (total === 0) return null;
-  const parts = [`${t('format.in')}: ${formatTokens(tokens.inputTokens)}`, `${t('format.out')}: ${formatTokens(tokens.outputTokens)}`];
+  const parts = [
+    paint(`${t('format.in')}: ${formatTokens(tokens.inputTokens)}`, OMP.input),
+    paint(`${t('format.out')}: ${formatTokens(tokens.outputTokens)}`, OMP.output),
+  ];
   const cache = tokens.cacheCreationTokens + tokens.cacheReadTokens;
-  if (cache > 0) parts.push(`${t('format.cache')}: ${formatTokens(cache)}`);
-  return label(`${prefix} ${formatTokens(total)} (${parts.join(', ')})`, f.config?.colors);
+  if (cache > 0) parts.push(paint(`${t('format.cache')}: ${formatTokens(cache)}`, OMP.cache));
+  return `${paint(`${prefix} ${formatTokens(total)}`, OMP.rate)} (${parts.join(', ')})`;
 }
 
 export function compactionsPart(f: Frame): string | null {

@@ -1,5 +1,6 @@
 import type { Frame } from './frame.ts';
 import { coloredBar, getContextColor, label, RESET } from './colors.ts';
+import { OMP } from './omp-palette.ts';
 import { t } from '../i18n/index.ts';
 import { formatContextValue, formatTokens } from '../utils/format.ts';
 import { contextUsage } from './derive.ts';
@@ -37,6 +38,6 @@ export function tokenBreakdown(f: Frame): string {
 
 export function contextLine(f: Frame, align: LabelAlign = {}): string {
   const { bar, value } = contextBarAndValue(f);
-  const prefix = barLabel('label.context', f.config?.colors, align);
+  const prefix = barLabel('label.context', { ...f.config?.colors, label: OMP.context }, align);
   return `${prefix} ${bar ? `${bar} ` : ''}${value}${tokenBreakdown(f)}`;
 }

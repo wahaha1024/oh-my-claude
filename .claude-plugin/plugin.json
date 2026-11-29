@@ -1,13 +1,13 @@
 {
-  "name": "claude-hud",
-  "description": "Real-time statusline HUD for Claude Code - context health, tool activity, agent tracking, and todo progress",
-  "version": "0.15.5",
+  "name": "oh-my-claude",
+  "description": "Oh My Claude — OMP-style statusline HUD for Claude Code (fork of claude-hud): Nerd Font icons, per-field OMP palette, context/tools/agents/todos",
+  "version": "0.16.0",
   "author": {
-    "name": "Jarrod Watts",
-    "url": "https://github.com/jarrodwatts"
+    "name": "wahaha1024",
+    "url": "https://github.com/wahaha1024"
   },
-  "homepage": "https://github.com/jarrodwatts/claude-hud",
-  "repository": "https://github.com/jarrodwatts/claude-hud",
+  "homepage": "https://github.com/wahaha1024/oh-my-claude",
+  "repository": "https://github.com/wahaha1024/oh-my-claude",
   "license": "MIT",
-  "keywords": ["hud", "monitoring", "statusline", "context", "tools", "agents", "todos", "claude-code"]
+  "keywords": ["hud", "statusline", "omp", "nerd-font", "context", "tools", "agents", "todos", "claude-code"]
 }
