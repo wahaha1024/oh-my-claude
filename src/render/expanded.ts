@@ -21,8 +21,9 @@ import { IS_DARK } from './omp-palette.ts';
 const ACTIVITY = new Set<HudElement>(['tools', 'skills', 'mcp', 'agents', 'todos']);
 
 // Powerline block backgrounds: unified low-saturation tones (light pastel greys / dark muted greys).
-const BG_LIGHT = ['#e6e6ea', '#e3e9e8', '#e9e8e0', '#ece4e4', '#e2e6ee', '#e7ebe2', '#eee6e1', '#e4e8e8'];
-const BG_DARK = ['#2a2a2f', '#283031', '#30302a', '#332b2b', '#272b34', '#2b3229', '#332c27', '#293032'];
+// Low saturation, but alternating lightness so a same-colour arrow edge stays visible.
+const BG_LIGHT = ['#eef0f2', '#d7dbe0', '#e8eaed', '#cdd2d8', '#e4e7ea', '#d2d7dc', '#ebedef', '#d0d5da'];
+const BG_DARK = ['#303237', '#3f424a', '#33363b', '#474a53', '#2d2f34', '#3c3f46', '#34373c', '#44474f'];
 const bgAt = (i: number): string => (IS_DARK ? BG_DARK : BG_LIGHT)[i % 8];
 const ELEMENT_INDEX: Record<string, number> = {
   context: 0, usage: 0, cacheHitRate: 1, sessionTokens: 3, cost: 6, project: 2, addedDirs: 2,
@@ -62,8 +63,7 @@ function arrow(prev: string, next: string): string {
   const n = parseInt(next.slice(1), 16);
   const pr = (p >> 16) & 255, pg = (p >> 8) & 255, pb = p & 255;
   const nr = (n >> 16) & 255, ng = (n >> 8) & 255, nb = n & 255;
-  const dr = Math.round(nr * 0.72), dg = Math.round(ng * 0.72), db = Math.round(nb * 0.72);
-  return `\x1b[38;2;${dr};${dg};${db}m\x1b[48;2;${pr};${pg};${pb}m\x1b[0m`;
+  return `\x1b[38;2;${pr};${pg};${pb}m\x1b[48;2;${nr};${ng};${nb}m\x1b[0m`;
 }
 
 function powerlineJoin(parts: Array<{ text: string; bg: string }>): string {
@@ -215,7 +215,7 @@ export function expandedLines(f: Frame): string[] {
     entries.splice(0, entries.length, ...padded);
     const hasContext = entries.some(({ element: member }) => member === 'context');
     if (f.config?.display?.powerlineBg === true) {
-      const bgs = distinctBgs(entries.map(({ element }, i) => elemBg(element, i)));
+      const bgs = distinctBgs(entries.map((_, i) => bgAt(i)));
       const segs = entries.map(({ element, line }, i) => ({ text: withPhase(f, line, element === 'context'), bg: bgs[i] }));
       rows.push({ line: powerlineJoin(segs), activity: entries.some(({ element }) => ACTIVITY.has(element)) });
       continue;
