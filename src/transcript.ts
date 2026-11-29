@@ -38,6 +38,8 @@ interface Block {
   input?: Record<string, unknown>;
   tool_use_id?: string;
   is_error?: boolean;
+  thinking?: string;
+  text?: string;
 }
 
 interface Entry {
@@ -122,6 +124,7 @@ function toTodo(value: unknown): TodoItem[] {
 class Parser {
   // Every field must round-trip through save() and load(), or a resumed read loses it.
   private tools = new Map<string, ToolEntry>();
+  private lastPhaseMid: string | undefined;
   private agents = new Map<string, AgentEntry>();
   private skills = new Set<string>();
   private mcpServers = new Set<string>();
@@ -205,6 +208,20 @@ class Parser {
 
   private assistant(entry: Entry, at: Date | null): void {
     if (at) this.data.lastAssistantResponseAt = at;
+    // Track thinking vs visible-text chars of the latest assistant message for the phase indicator.
+    const phaseMid = typeof entry.message?.id === 'string' ? entry.message.id : undefined;
+    const blocks = entry.message?.content;
+    if (phaseMid && Array.isArray(blocks)) {
+      if (phaseMid !== this.lastPhaseMid) {
+        this.lastPhaseMid = phaseMid;
+        this.data.thinkingChars = 0;
+        this.data.answerChars = 0;
+      }
+      for (const block of blocks) {
+        if (block?.type === 'thinking' && typeof block.thinking === 'string') this.data.thinkingChars = (this.data.thinkingChars ?? 0) + block.thinking.length;
+        if (block?.type === 'text' && typeof block.text === 'string') this.data.answerChars = (this.data.answerChars ?? 0) + block.text.length;
+      }
+    }
     if (typeof entry.advisorModel === 'string' && entry.advisorModel) {
       this.data.advisorModel = truncateString(entry.advisorModel, ADVISOR_MODEL_MAX_LEN, '');
     }

@@ -228,6 +228,17 @@ export function sessionTokensSummary(f: Frame, prefix: string): string | null {
   return `${paint(`${prefix} ${formatTokens(total)}`, OMP.rate)} (${parts.join(', ')})`;
 }
 
+/** ◕‿◕ phase indicator for the latest assistant turn: thinking chars then ANSWER. */
+export function phasePart(f: Frame): string | null {
+  const think = f.transcript.thinkingChars ?? 0;
+  const answer = f.transcript.answerChars ?? 0;
+  if (think <= 0 && answer <= 0) return null;
+  const bits: string[] = [];
+  if (think > 0) bits.push(`THINKING ${think}ch`);
+  if (answer > 0) bits.push('ANSWER');
+  return paint(`◕‿◕ ${bits.join(' → ')}`, answer > 0 ? OMP.output : OMP.think.high);
+}
+
 export function compactionsPart(f: Frame): string | null {
   const count = f.transcript.compactionCount ?? 0;
   return f.config?.display?.showCompactions === true && count > 0 ? label(`${t('label.compactions')}: ${count}`, f.config?.colors) : null;

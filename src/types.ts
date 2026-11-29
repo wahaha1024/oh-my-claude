@@ -163,6 +163,9 @@ export interface TranscriptData {
   // Last assistant response of any kind, subagents included. Drives the
   // last-response element.
   lastAssistantResponseAt?: Date;
+  // Chars of thinking / visible text in the latest assistant message (for the ◕‿◕ phase indicator).
+  thinkingChars?: number;
+  answerChars?: number;
   sessionTokens?: SessionTokenUsage;
   // Number of compact_boundary entries (manual /compact or auto compaction)
   // with a valid timestamp seen in the transcript.
