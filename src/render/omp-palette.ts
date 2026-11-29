@@ -17,6 +17,8 @@ export interface OmpPalette {
   context: string;
   time: string;
   sep: string;
+  // Thinking-level ramp (OMP thinkingOff..thinkingXhigh).
+  think: Record<string, string>;
 }
 
 export const LIGHT: OmpPalette = {
@@ -33,6 +35,7 @@ export const LIGHT: OmpPalette = {
   context: '#7287fd',
   time: '#8839ef',
   sep: '#bcc0cc',
+  think: { off: '#bcc0cc', minimal: '#9ca0b0', low: '#1e66f5', medium: '#209fb5', high: '#8839ef', xhigh: '#ea76cb', max: '#ea76cb' },
 };
 
 export const OBSIDIAN: OmpPalette = {
@@ -49,6 +52,7 @@ export const OBSIDIAN: OmpPalette = {
   context: '#9e9a95',
   time: '#ffc942',
   sep: '#2b2825',
+  think: { off: '#6e6960', minimal: '#7a7570', low: '#8a857f', medium: '#9e9a95', high: '#b8b4af', xhigh: '#e8e8ec', max: '#e8e8ec' },
 };
 
 // Theme selector — edit this one line to switch palettes (project source; per "customize in the fork").

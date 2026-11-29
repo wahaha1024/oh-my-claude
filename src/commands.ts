@@ -124,7 +124,7 @@ function doctor(facts: Facts, paths: Paths, loaded: LoadedConfig, now: number): 
   const statusSource = settings.find(entry => isObject(entry.value?.statusLine));
   const statusLine = statusSource?.value?.statusLine as Raw | undefined;
   const command = typeof statusLine?.command === "string" ? statusLine.command : "";
-  const kind = !command ? "none" : command.includes("claude-hud") ? "claude-hud" : "other";
+  const kind = !command ? "none" : command.includes("oh-my-claude") || command.includes("claude-hud") ? "claude-hud" : "other";
   // The highest-precedence file that sets it decides, as in Claude Code.
   const hooksSetting = settings.find(entry => typeof entry.value?.disableAllHooks === "boolean");
   const hooksOff = hooksSetting?.value?.disableAllHooks === true ? hooksSetting : undefined;

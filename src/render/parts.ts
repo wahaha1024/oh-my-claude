@@ -21,10 +21,16 @@ export interface Part {
   text: string;
 }
 
+function thinkingColor(level: string): string {
+  const key = level.replace(/^ultracode\((.*)\)$/, '$1').toLowerCase();
+  return (OMP.think as Record<string, string>)[key] ?? OMP.model;
+}
+
 function effortSuffix(f: Frame): string {
   const display = f.config?.display;
   const info = display?.showEffortLevel ? effort(f) : null;
-  return info ? ` ${formatEffort(info, display?.effortFormat)}` : '';
+  if (!info) return '';
+  return ` ${paint(formatEffort(info, display?.effortFormat), thinkingColor(info.level))}`;
 }
 
 /** `[Opus 5.5 ◑ high | Bedrock]`, or with the provider first when showProvider is on. */

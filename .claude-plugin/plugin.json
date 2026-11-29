@@ -1,7 +1,7 @@
 {
   "name": "oh-my-claude",
   "description": "Oh My Claude — OMP-style statusline HUD for Claude Code (fork of claude-hud): Nerd Font icons, per-field OMP palette, context/tools/agents/todos",
-  "version": "0.16.2",
+  "version": "0.16.3",
   "author": {
     "name": "wahaha1024",
     "url": "https://github.com/wahaha1024"

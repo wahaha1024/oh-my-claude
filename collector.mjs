@@ -28,7 +28,7 @@ const homeOf = (env) => (process.platform === 'win32' ? env.USERPROFILE : env.HO
 export function claudePaths(env = process.env, home = homeOf(env)) {
   const custom = env.CLAUDE_CONFIG_DIR?.trim();
   const configDir = custom ? path.resolve(expandHome(custom, home)) : path.join(home, '.claude');
-  const hudDir = path.join(configDir, 'plugins', 'claude-hud');
+  const hudDir = path.join(configDir, 'plugins', 'oh-my-claude');
   return {
     home,
     configDir,
@@ -38,7 +38,7 @@ export function claudePaths(env = process.env, home = homeOf(env)) {
     strippedDir: path.join(hudDir, 'stripped'),
     configPath: path.join(hudDir, 'config.json'),
     // Outside plugins/, which users often symlink across several config dirs, so it stays per-directory.
-    overridePath: path.join(configDir, 'claude-hud.json'),
+    overridePath: path.join(configDir, 'oh-my-claude.json'),
     undoPath: path.join(hudDir, 'config.undo.json'),
     heartbeat: path.join(hudDir, 'heartbeat.json'),
   };
