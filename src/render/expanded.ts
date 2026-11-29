@@ -21,15 +21,15 @@ import { IS_DARK } from './omp-palette.ts';
 const ACTIVITY = new Set<HudElement>(['tools', 'skills', 'mcp', 'agents', 'todos']);
 
 // Powerline block backgrounds: unified low-saturation tones (light pastel greys / dark muted greys).
-// Low saturation, but alternating lightness so a same-colour arrow edge stays visible.
-const BG_LIGHT = ['#e6e6ea', '#e3e9e8', '#e9e8e0', '#ece4e4', '#e2e6ee', '#e7ebe2', '#eee6e1', '#e4e8e8'];
-const BG_DARK = ['#2a2a2f', '#283031', '#30302a', '#332b2b', '#272b34', '#2b3229', '#332c27', '#293032'];
-const bgAt = (i: number): string => (IS_DARK ? BG_DARK : BG_LIGHT)[i % 8];
-const ELEMENT_INDEX: Record<string, number> = {
-  context: 0, usage: 0, cacheHitRate: 1, sessionTokens: 3, cost: 6, project: 2, addedDirs: 2,
-  tools: 3, agents: 4, todos: 5, skills: 4, mcp: 4, environment: 7, sessionTime: 5,
+// ccstatusline-style pastel blocks: each field gets its own soft colour (lavender / slate / green / pink…).
+const VIVID = ['#b58cf0', '#3d4450', '#c8f08f', '#f2b8c6', '#9fd8f0', '#f0d48a', '#c0c4cc'];
+const ELEMENT_BG: Record<string, string> = {
+  context: '#3d4450', usage: '#3d4450', cacheHitRate: '#4a505a', sessionTokens: '#b58cf0', cost: '#f2b8c6',
+  project: '#3d4450', addedDirs: '#3d4450', tools: '#b58cf0', agents: '#9fd8f0', todos: '#c8f08f',
+  skills: '#9fd8f0', mcp: '#9fd8f0', environment: '#c0c4cc', sessionTime: '#c0c4cc',
 };
-const elemBg = (element: string, i: number): string => bgAt(ELEMENT_INDEX[element] ?? i);
+const bgAt = (i: number): string => VIVID[i % VIVID.length];
+const elemBg = (element: string, i: number): string => ELEMENT_BG[element] ?? bgAt(i);
 
 function fgFor(bg: string): string {
   const r = parseInt(bg.slice(1, 3), 16), g = parseInt(bg.slice(3, 5), 16), b = parseInt(bg.slice(5, 7), 16);
@@ -63,7 +63,7 @@ function arrow(prev: string, next: string): string {
   const n = parseInt(next.slice(1), 16);
   const pr = (p >> 16) & 255, pg = (p >> 8) & 255, pb = p & 255;
   const nr = (n >> 16) & 255, ng = (n >> 8) & 255, nb = n & 255;
-  return `\x1b[38;2;${nr};${ng};${nb}m\x1b[48;2;${pr};${pg};${pb}m\x1b[0m`;
+  return `\x1b[38;2;${pr};${pg};${pb}m\x1b[48;2;${nr};${ng};${nb}m\x1b[0m`;
 }
 
 function powerlineJoin(parts: Array<{ text: string; bg: string }>): string {
