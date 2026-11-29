@@ -44,6 +44,7 @@ export function separator(f: Frame): string {
     if (custom === ',') return ', ';
     if (custom === '-') return ' - ';
     if (custom === ' ') return ' ';
+    if (custom === '' || custom === 'triangle') return ' ';
     return custom;
   }
   const s = f.config?.display?.separatorStyle;
