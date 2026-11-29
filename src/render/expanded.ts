@@ -22,8 +22,8 @@ const ACTIVITY = new Set<HudElement>(['tools', 'skills', 'mcp', 'agents', 'todos
 
 // Powerline block backgrounds: unified low-saturation tones (light pastel greys / dark muted greys).
 // Low saturation, but alternating lightness so a same-colour arrow edge stays visible.
-const BG_LIGHT = ['#eef0f2', '#d7dbe0', '#e8eaed', '#cdd2d8', '#e4e7ea', '#d2d7dc', '#ebedef', '#d0d5da'];
-const BG_DARK = ['#303237', '#3f424a', '#33363b', '#474a53', '#2d2f34', '#3c3f46', '#34373c', '#44474f'];
+const BG_LIGHT = ['#f3f4f6', '#c7ccd4', '#e8eaee', '#bcc2cb', '#eef0f2', '#c2c7cf', '#e4e7ea', '#bfc4cc'];
+const BG_DARK = ['#3b3e45', '#22242a', '#33363c', '#1c1e22', '#373a41', '#26282e', '#303339', '#1f2126'];
 const bgAt = (i: number): string => (IS_DARK ? BG_DARK : BG_LIGHT)[i % 8];
 const ELEMENT_INDEX: Record<string, number> = {
   context: 0, usage: 0, cacheHitRate: 1, sessionTokens: 3, cost: 6, project: 2, addedDirs: 2,
