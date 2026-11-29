@@ -58,16 +58,18 @@ claude plugin install oh-my-claude@oh-my-claude
 ## 配置
 
 ```text
-/OMC                      # 分组菜单：显示 / 布局 / 颜色 / 预览 / 导入导出
-/OMC 极简                   # 单步设置
-/OMC 模型颜色 #ff0000       # 颜色覆盖
-/OMC 预览                   # 用样例数据渲染当前配置
+/oh-my-claude:OMC                    # 分组菜单：显示 / 布局 / 颜色 / 预览 / 导入导出
+/oh-my-claude:OMC 极简                 # 单步设置
+/oh-my-claude:OMC 模型颜色 #ff0000     # 颜色覆盖
+/oh-my-claude:OMC 预览                 # 用样例数据渲染当前配置
 ```
+
+更短的 `/omc` 在安装别名后可用（见下文）。
 
 需要全屏键盘菜单时，在真实终端运行：
 
 ```bash
-node ~/.claude/plugins/oh-my-claude/scripts/config.mjs
+node "$(ls -d ~/.claude/plugins/cache/oh-my-claude/oh-my-claude/*/ | sort -V | tail -1)scripts/config.mjs"
 ```
 
 按键：`↑↓` 移动，`空格`/`回车` 切换，`p` 预览，`e` 组件排序，`s` 保存，`q` 退出。
@@ -89,8 +91,13 @@ node ~/.claude/plugins/oh-my-claude/scripts/config.mjs
 | `colors.*` | 逐字段颜色覆盖（`#rrggbb`、颜色名或 0–255） |
 | `display.separatorStyle` | `dot`、`bar` 或 `powerline` |
 | `display.minimalist` | 去掉标签，只留数值 |
+| `gitStatus.showFileStats` | `+2 ~1 !0 ?3`：已暂存、未暂存、冲突、未跟踪 |
 
-查看全部键与当前值：`node scripts/config.mjs --list`；备份与恢复：`--export <path>` / `--import <path>`。
+查看全部键与当前值：同一脚本加 `--list`；备份与恢复：`--export <path>` / `--import <path>`。
+
+### 主题
+
+插件自带 `oh-my-claude-light`（`themes/oh-my-claude-light.json`）。在 `/theme` 中选择即可；它保留 Claude Code 亮色预设，把强调色换成 OMP 紫。
 
 ### 启用 `/omc` 简写
 

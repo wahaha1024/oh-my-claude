@@ -58,16 +58,18 @@ Fields can be reordered, hidden, recolored, and relabeled from the config menu.
 ## Configure
 
 ```text
-/OMC                      # guided menu: display / layout / colors / preview / import / export
-/OMC 极简                   # one-step setting
-/OMC 模型颜色 #ff0000       # color override
-/OMC 预览                   # render the current config with a sample payload
+/oh-my-claude:OMC                    # guided menu: display / layout / colors / preview / import / export
+/oh-my-claude:OMC 极简                 # one-step setting
+/oh-my-claude:OMC 模型颜色 #ff0000     # color override
+/oh-my-claude:OMC 预览                 # render the current config with a sample payload
 ```
+
+The shorter `/omc` is available after installing the alias (below).
 
 For a full-screen keyboard menu, run the configuration script in a real terminal:
 
 ```bash
-node ~/.claude/plugins/oh-my-claude/scripts/config.mjs
+node "$(ls -d ~/.claude/plugins/cache/oh-my-claude/oh-my-claude/*/ | sort -V | tail -1)scripts/config.mjs"
 ```
 
 Keys: `↑↓` move, `Space`/`Enter` toggle, `p` preview, `e` reorder components, `s` save, `q` quit.
@@ -89,8 +91,13 @@ Settings live in `~/.claude/plugins/oh-my-claude/config.json` (under `$CLAUDE_CO
 | `colors.*` | Per-field color overrides (`#rrggbb`, a color name, or 0–255) |
 | `display.separatorStyle` | `dot`, `bar`, or `powerline` |
 | `display.minimalist` | Drop labels, keep values |
+| `gitStatus.showFileStats` | `+2 ~1 !0 ?3`: staged, unstaged, conflicts, untracked |
 
-Run `node scripts/config.mjs --list` for every key and its current value, or `--export <path>` / `--import <path>` to back up and restore a configuration.
+Run the same script with `--list` for every key and its current value, or `--export <path>` / `--import <path>` to back up and restore a configuration.
+
+### Theme
+
+The plugin ships `oh-my-claude-light` (`themes/oh-my-claude-light.json`). Pick it in `/theme`; it keeps Claude Code's light preset and recolors the accent tokens to the OMP purple.
 
 ### Enable the `/omc` shorthand
 
