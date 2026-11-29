@@ -70,6 +70,11 @@ function hexToBgAnsi(hex: string): string {
   return `\x1b[48;2;${r};${g};${b}m`;
 }
 
+/** #rrggbb → truecolor background ANSI. */
+export function bgAnsi(hex: string): string {
+  return hexToBgAnsi(hex);
+}
+
 /** Wrap text in a background color, re-applying it after every inner reset so nested foreground colors keep the background. */
 export function withBg(text: string, hex: string): string {
   const bg = hexToBgAnsi(hex);

@@ -15,15 +15,29 @@ import { usageParts } from './usage.ts';
 import { gitFilesLine } from './vcs.ts';
 import { t } from '../i18n/index.ts';
 
-import { withBg } from './colors.ts';
-import { IS_DARK } from './omp-palette.ts';
+import { bgAnsi } from './colors.ts';
 
 const ACTIVITY = new Set<HudElement>(['tools', 'skills', 'mcp', 'agents', 'todos']);
 
-// Powerline block backgrounds: unified low-saturation tones (light pastel greys / dark muted greys).
-const BG_LIGHT = ['#e6e6ea', '#e3e9e8', '#e9e8e0', '#ece4e4', '#e2e6ee', '#e7ebe2', '#eee6e1', '#e4e8e8'];
-const BG_DARK = ['#2a2a2f', '#283031', '#30302a', '#332b2b', '#272b34', '#2b3229', '#332c27', '#293032'];
-const bgAt = (i: number): string => (IS_DARK ? BG_DARK : BG_LIGHT)[i % 8];
+// Powerline block backgrounds: vivid semantic colours like ccstatusline's default theme.
+const VIVID = ['#b58cf0', '#3d4450', '#c8f08f', '#f2b8c6', '#9fd8f0', '#f0d48a', '#c0c4cc', '#8fd8c0'];
+const ELEMENT_BG: Record<string, string> = {
+  context: '#3d4450', usage: '#3d4450', cacheHitRate: '#4a505a', sessionTokens: '#b58cf0', cost: '#f2b8c6',
+  project: '#3d4450', addedDirs: '#3d4450', tools: '#b58cf0', agents: '#9fd8f0', todos: '#c8f08f',
+  skills: '#9fd8f0', mcp: '#9fd8f0', environment: '#c0c4cc', sessionTime: '#c0c4cc',
+};
+const vividAt = (i: number): string => VIVID[i % VIVID.length];
+
+function fgFor(bg: string): string {
+  const r = parseInt(bg.slice(1, 3), 16), g = parseInt(bg.slice(3, 5), 16), b = parseInt(bg.slice(5, 7), 16);
+  return 0.299 * r + 0.587 * g + 0.114 * b > 140 ? '\x1b[38;2;31;35;40m' : '\x1b[38;2;242;242;242m';
+}
+
+/** Solid block: strip the segment's own colours, fill with bg and a contrasting foreground. */
+function withBlock(text: string, bg: string): string {
+  const clean = text.replace(/\x1b\[[0-9;]*m/g, '');
+  return `${bgAnsi(bg)}${fgFor(bg)}${clean}\x1b[0m`;
+}
 
 function arrow(prev: string, next: string): string {
   const p = parseInt(prev.slice(1), 16);
@@ -33,9 +47,9 @@ function arrow(prev: string, next: string): string {
   return `\x1b[38;2;${pr};${pg};${pb}m\x1b[48;2;${nr};${ng};${nb}m\x1b[0m`;
 }
 
-function powerlineJoin(lines: string[]): string {
-  if (lines.length === 0) return '';
-  const segs = lines.map((text, i) => ({ text: withBg(text, bgAt(i)), bg: bgAt(i) }));
+function powerlineJoin(parts: Array<{ text: string; bg: string }>): string {
+  if (parts.length === 0) return '';
+  const segs = parts.map((p) => ({ text: withBlock(p.text, p.bg), bg: p.bg }));
   let out = segs[0].text;
   for (let i = 1; i < segs.length; i += 1) out += arrow(segs[i - 1].bg, segs[i].bg) + segs[i].text;
   return out;
@@ -69,7 +83,7 @@ function projectLine(f: Frame): string | null {
   add(customLinePart(f, 'last'));
   if (parts.length === 0) return null;
   const ordered = orderParts(parts, f.config?.projectLineOrder ?? DEFAULT_PROJECT_LINE_ORDER).map((text) => padSegment(f, text));
-  if (f.config?.display?.powerlineBg === true && ordered.length > 1) return powerlineJoin(ordered);
+  if (f.config?.display?.powerlineBg === true && ordered.length > 1) return powerlineJoin(ordered.map((text, i) => ({ text, bg: vividAt(i) })));
   if (f.config?.display?.flexSpacer === true && f.width !== null && ordered.length > 1) {
     const head = ordered.slice(0, -1).join(separator(f));
     const tail = ordered[ordered.length - 1];
@@ -149,7 +163,11 @@ export function expandedLines(f: Frame): string[] {
     if (sequence.length <= 1) {
       seen.add(element);
       const line = elementLine(f, element, separateAlign);
-      if (line) rows.push({ line: withPhase(f, line, element === 'context'), activity: ACTIVITY.has(element) });
+      if (line) {
+        const shown = withPhase(f, line, element === 'context');
+        const block = f.config?.display?.powerlineBg === true && element !== 'project' ? withBlock(shown, ELEMENT_BG[element] ?? vividAt(0)) : shown;
+        rows.push({ line: block, activity: ACTIVITY.has(element) });
+      }
       continue;
     }
 
@@ -164,7 +182,9 @@ export function expandedLines(f: Frame): string[] {
     if (entries.length === 1) {
       const [{ element: only, line }] = entries;
       const single = elementLine(f, only, separateAlign) ?? line;
-      rows.push({ line: withPhase(f, single, only === 'context'), activity: ACTIVITY.has(only) });
+      const shown = withPhase(f, single, only === 'context');
+      const block = f.config?.display?.powerlineBg === true && only !== 'project' ? withBlock(shown, ELEMENT_BG[only] ?? vividAt(0)) : shown;
+      rows.push({ line: block, activity: ACTIVITY.has(only) });
       continue;
     }
     if (entries.length === 0) continue;
@@ -173,7 +193,7 @@ export function expandedLines(f: Frame): string[] {
     entries.splice(0, entries.length, ...padded);
     const hasContext = entries.some(({ element: member }) => member === 'context');
     if (f.config?.display?.powerlineBg === true) {
-      const segs = entries.map(({ element, line }) => withPhase(f, line, element === 'context'));
+      const segs = entries.map(({ element, line }, i) => ({ text: withPhase(f, line, element === 'context'), bg: ELEMENT_BG[element] ?? vividAt(i) }));
       rows.push({ line: powerlineJoin(segs), activity: entries.some(({ element }) => ACTIVITY.has(element)) });
       continue;
     }
