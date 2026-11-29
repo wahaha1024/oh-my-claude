@@ -105,6 +105,7 @@ export const DESCRIPTIONS: Record<string, string> = {
   "display.showSandbox": "Show the effective `sandbox.enabled` from Claude's layered user/project settings, e.g. ` on`.",
   "display.showPhase": "Show the latest turn's phase marker, e.g. `◕‿◕ THINKING 583ch → ANSWER`. Off by default in expanded layout.",
   "display.minimalist": "Minimalist mode: drop the text labels on Context / Cache hit / Tokens / Cost, leaving only values.",
+  "display.powerlineBg": "Powerline blocks: give each first-line segment its own background colour and draw arrow transitions between blocks (truecolor 48;…). Off by default.",
   "display.showClaudeCodeVersion": "Show the running Claude Code version, e.g. `CC v2.1.81`",
   "display.showMemoryUsage": "Show an approximate system RAM usage line in expanded layout",
   "display.showPromptCache": "Show when the main conversation's prompt cache expires",

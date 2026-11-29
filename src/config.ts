@@ -193,6 +193,7 @@ export interface HudConfig {
     // Per-label text overrides, e.g. { context: "CTX", cost: "花费" }.
     prefixes: Record<string, string>;
     minimalist: boolean;
+    powerlineBg: boolean;
     showAgentEffort: boolean;
     showMemoryUsage: boolean;
     showPromptCache: boolean;
@@ -311,6 +312,7 @@ export const DEFAULT_CONFIG: HudConfig = {
     showGitRemote: false,
     prefixes: {},
     minimalist: false,
+    powerlineBg: false,
     showAgentEffort: false,
     showMemoryUsage: false,
     showPromptCache: false,

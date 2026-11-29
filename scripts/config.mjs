@@ -45,6 +45,7 @@ const ITEMS = [
   ['display.showTodos', '待办进度', bool(true)],
   ['display.showCompactions', '压缩计数', bool(false)],
   ['display.minimalist', '极简模式(去标签)', bool(false)],
+  ['display.powerlineBg', 'Powerline背景色', bool(false)],
   ['display.separatorStyle', '分隔符样式', enums('dot', ['bar', 'dot', 'powerline'])],
   ['display.showFastMode', '快速模式指示', bool(false)],
   ['display.showSandbox', '沙箱状态指示', bool(false)],

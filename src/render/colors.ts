@@ -62,6 +62,20 @@ export function paint(text: string, value: HudColorValue | undefined, fallback: 
   return withOverride(text, value, fallback);
 }
 
+/** Convert #rrggbb to a truecolor background sequence. */
+function hexToBgAnsi(hex: string): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `\x1b[48;2;${r};${g};${b}m`;
+}
+
+/** Wrap text in a background color, re-applying it after every inner reset so nested foreground colors keep the background. */
+export function withBg(text: string, hex: string): string {
+  const bg = hexToBgAnsi(hex);
+  return `${bg}${text.split(RESET).join(bg)}${RESET}`;
+}
+
 export function green(text: string): string {
   return colorize(text, GREEN);
 }

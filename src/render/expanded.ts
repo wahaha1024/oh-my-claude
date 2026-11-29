@@ -15,7 +15,31 @@ import { usageParts } from './usage.ts';
 import { gitFilesLine } from './vcs.ts';
 import { t } from '../i18n/index.ts';
 
+import { withBg } from './colors.ts';
+import { IS_DARK } from './omp-palette.ts';
+
 const ACTIVITY = new Set<HudElement>(['tools', 'skills', 'mcp', 'agents', 'todos']);
+
+// Powerline block backgrounds: a pastel set on light themes, deep tones on dark.
+const BG_LIGHT = ['#e7e9f0', '#f6e7f0', '#e3eef4', '#e9f2e2', '#fbf0d9', '#eae6f7', '#f2e8e6', '#e2eef0'];
+const BG_DARK = ['#2a2a31', '#2e2b3a', '#233037', '#24302b', '#332f25', '#2c2a3d', '#312a2a', '#243033'];
+const bgAt = (i: number): string => (IS_DARK ? BG_DARK : BG_LIGHT)[i % 8];
+
+function arrow(prev: string, next: string): string {
+  const p = parseInt(prev.slice(1), 16);
+  const n = parseInt(next.slice(1), 16);
+  const pr = (p >> 16) & 255, pg = (p >> 8) & 255, pb = p & 255;
+  const nr = (n >> 16) & 255, ng = (n >> 8) & 255, nb = n & 255;
+  return `\x1b[38;2;${pr};${pg};${pb}m\x1b[48;2;${nr};${ng};${nb}m\x1b[0m`;
+}
+
+function powerlineJoin(lines: string[]): string {
+  if (lines.length === 0) return '';
+  const segs = lines.map((text, i) => ({ text: withBg(text, bgAt(i)), bg: bgAt(i) }));
+  let out = segs[0].text;
+  for (let i = 1; i < segs.length; i += 1) out += arrow(segs[i - 1].bg, segs[i].bg) + segs[i].text;
+  return out;
+}
 
 function elementOrder(f: Frame): HudElement[] {
   return f.config?.elementOrder ?? DEFAULT_ELEMENT_ORDER;
@@ -45,6 +69,7 @@ function projectLine(f: Frame): string | null {
   add(customLinePart(f, 'last'));
   if (parts.length === 0) return null;
   const ordered = orderParts(parts, f.config?.projectLineOrder ?? DEFAULT_PROJECT_LINE_ORDER);
+  if (f.config?.display?.powerlineBg === true && ordered.length > 1) return powerlineJoin(ordered);
   if (f.config?.display?.flexSpacer === true && f.width !== null && ordered.length > 1) {
     const head = ordered.slice(0, -1).join(separator(f));
     const tail = ordered[ordered.length - 1];
@@ -145,6 +170,11 @@ export function expandedLines(f: Frame): string[] {
     if (entries.length === 0) continue;
 
     const hasContext = entries.some(({ element: member }) => member === 'context');
+    if (f.config?.display?.powerlineBg === true) {
+      const segs = entries.map(({ element, line }) => withPhase(f, line, element === 'context'));
+      rows.push({ line: powerlineJoin(segs), activity: entries.some(({ element }) => ACTIVITY.has(element)) });
+      continue;
+    }
     const combined = withPhase(f, entries.map(({ line }) => line).join(separator(f)), hasContext);
     if (f.width === null || visibleWidth(combined) <= f.width) {
       const aligned = f.width === null ? null : alignRight(entries, rightAlign, f.width, separator(f));

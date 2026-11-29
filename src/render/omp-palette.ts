@@ -72,3 +72,4 @@ export const OBSIDIAN: OmpPalette = {
 // 'light' = light-catppuccin (reference screenshot), 'dark' = obsidian.
 const THEME: string = 'light';
 export const OMP: OmpPalette = THEME === 'dark' ? OBSIDIAN : LIGHT;
+export const IS_DARK = THEME === 'dark';
