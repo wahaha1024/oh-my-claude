@@ -315,7 +315,7 @@ export const DEFAULT_CONFIG: HudConfig = {
     showGitRemote: false,
     prefixes: {},
     minimalist: false,
-    powerlineBg: false,
+    powerlineBg: true,
     separator: '',
     padding: '',
     paddingSide: 'both',
