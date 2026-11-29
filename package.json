@@ -1,6 +1,6 @@
 {
   "name": "oh-my-claude",
-  "version": "0.16.4",
+  "version": "0.18.0",
   "description": "Oh My Claude — OMP-style statusline HUD for Claude Code (fork of claude-hud)",
   "type": "module",
   "main": "hud.mjs",
@@ -17,6 +17,7 @@
   ],
   "scripts": {
     "typecheck": "tsc -p .",
+    "config": "node scripts/config.mjs",
     "test": "node --import ./tests/clean-env.js --test",
     "test:update-snapshots": "UPDATE_SNAPSHOTS=1 npm test",
     "test:stdin": "echo '{\"model\":{\"display_name\":\"Opus\"},\"context_window\":{\"current_usage\":{\"input_tokens\":45000},\"context_window_size\":200000},\"transcript_path\":\"/tmp/test.jsonl\"}' | node hud.mjs"

@@ -22,6 +22,8 @@ const GIT_BRANCH_OVERFLOW_MODES = ['truncate', 'wrap'] as const;
 const MODEL_FORMATS = ['full', 'compact', 'short'] as const;
 const MODEL_SOURCES = ['auto', 'stdin', 'transcript'] as const;
 const EFFORT_FORMATS = ['full', 'symbol', 'text'] as const;
+const SEPARATOR_STYLES = ['bar', 'dot', 'powerline'] as const;
+const CONTEXT_BAR_STYLES = ['block', 'thin'] as const;
 const TIME_FORMATS = ['relative', 'absolute', 'both', 'elapsed', 'elapsedAndAbsolute'] as const;
 const HOUR_CYCLES = ['auto', 'h11', 'h12', 'h23', 'h24'] as const;
 const CUSTOM_LINE_POSITIONS = ['first', 'last'] as const;
@@ -69,6 +71,8 @@ export type UsageValueMode = typeof USAGE_VALUE_MODES[number];
 export type GitBranchOverflowMode = typeof GIT_BRANCH_OVERFLOW_MODES[number];
 export type ModelFormatMode = typeof MODEL_FORMATS[number];
 export type EffortFormatMode = typeof EFFORT_FORMATS[number];
+export type SeparatorStyle = typeof SEPARATOR_STYLES[number];
+export type ContextBarStyle = typeof CONTEXT_BAR_STYLES[number];
 export type TimeFormatMode = typeof TIME_FORMATS[number];
 export type HourCycleMode = typeof HOUR_CYCLES[number];
 export type CustomLinePosition = typeof CUSTOM_LINE_POSITIONS[number];
@@ -172,6 +176,12 @@ export interface HudConfig {
     showClaudeCodeVersion: boolean;
     showEffortLevel: boolean;
     effortFormat: EffortFormatMode;
+    separatorStyle: SeparatorStyle;
+    contextBarStyle: ContextBarStyle;
+    contextBarGradient: boolean;
+    effortBrackets: boolean;
+    showCostRate: boolean;
+    showCacheTimer: boolean;
     showAgentEffort: boolean;
     showMemoryUsage: boolean;
     showPromptCache: boolean;
@@ -274,6 +284,12 @@ export const DEFAULT_CONFIG: HudConfig = {
     showClaudeCodeVersion: false,
     showEffortLevel: true,
     effortFormat: 'full',
+    separatorStyle: 'dot',
+    contextBarStyle: 'block',
+    contextBarGradient: true,
+    effortBrackets: false,
+    showCostRate: true,
+    showCacheTimer: true,
     showAgentEffort: false,
     showMemoryUsage: false,
     showPromptCache: false,
@@ -414,6 +430,8 @@ const RULES: Record<string, Rule> = {
   'display.skillsMaxVisible': count,
   'display.authUserLength': count,
   'display.effortFormat': oneOf(EFFORT_FORMATS),
+  'display.separatorStyle': oneOf(SEPARATOR_STYLES),
+  'display.contextBarStyle': oneOf(CONTEXT_BAR_STYLES),
   'display.mergeGroups': mergeGroups,
   'display.rightAlign': names(ELEMENTS, false),
   'display.contextWarningThreshold': clamp(0, 100),

@@ -8,8 +8,8 @@ import type { LabelAlign } from './labels.ts';
 import { addedDirsLine, cacheHitRateLine, environmentLine, memoryLine, promptCacheLine, sessionTimeLine } from './lines.ts';
 import { orderParts } from './order.ts';
 import {
-  advisorPart, authPart, compactionsPart, costPart, customLinePart, durationPart, extraPart, modelBadge,
-  phasePart, projectParts, sessionNamePart, sessionTokensSummary, speedPart, versionPart, type Part,
+  advisorPart, authPart, cacheTimerPart, compactionsPart, costPart, customLinePart, durationPart, extraPart, modelBadge,
+  phasePart, projectParts, sessionNamePart, sessionTokensSummary, separator, speedPart, versionPart, type Part,
 } from './parts.ts';
 import { usageParts } from './usage.ts';
 import { gitFilesLine } from './vcs.ts';
@@ -36,13 +36,14 @@ function projectLine(f: Frame): string | null {
   add(extraPart(f), 'extra');
   add(durationPart(f), 'duration');
   add(phasePart(f));
+  add(cacheTimerPart(f));
   // Until cost is placed in elementOrder, it stays on the first line.
   if (!elementOrder(f).includes('cost')) add(costPart(f), 'cost');
   add(speedPart(f), 'speed');
   add(authPart(f), 'auth');
   add(customLinePart(f, 'last'));
   if (parts.length === 0) return null;
-  return orderParts(parts, f.config?.projectLineOrder ?? DEFAULT_PROJECT_LINE_ORDER).join(' │ ');
+  return orderParts(parts, f.config?.projectLineOrder ?? DEFAULT_PROJECT_LINE_ORDER).join(separator(f));
 }
 
 function elementLine(f: Frame, element: HudElement, align: LabelAlign = {}): string | null {
@@ -64,11 +65,11 @@ function elementLine(f: Frame, element: HudElement, align: LabelAlign = {}): str
 
 // Pads before the first rightAlign element so the rest of the row sits flush right;
 // null when nothing precedes it. Callers only align rows that fit, so the gap is at least 3.
-function alignRight(entries: Array<{ element: HudElement; line: string }>, rightAlign: Set<HudElement>, width: number): string | null {
+function alignRight(entries: Array<{ element: HudElement; line: string }>, rightAlign: Set<HudElement>, width: number, sep: string): string | null {
   const split = entries.findIndex(({ element }) => rightAlign.has(element));
   if (split <= 0) return null;
-  const left = entries.slice(0, split).map(({ line }) => line).join(' │ ');
-  const right = entries.slice(split).map(({ line }) => line).join(' │ ');
+  const left = entries.slice(0, split).map(({ line }) => line).join(sep);
+  const right = entries.slice(split).map(({ line }) => line).join(sep);
   return `${left}${' '.repeat(width - visibleWidth(left) - visibleWidth(right))}${right}`;
 }
 
@@ -127,9 +128,9 @@ export function expandedLines(f: Frame): string[] {
     }
     if (entries.length === 0) continue;
 
-    const combined = entries.map(({ line }) => line).join(' │ ');
+    const combined = entries.map(({ line }) => line).join(separator(f));
     if (f.width === null || visibleWidth(combined) <= f.width) {
-      const aligned = f.width === null ? null : alignRight(entries, rightAlign, f.width);
+      const aligned = f.width === null ? null : alignRight(entries, rightAlign, f.width, separator(f));
       rows.push({ line: aligned ?? combined, activity: entries.some(({ element: member }) => ACTIVITY.has(member)) });
     } else {
       for (const { element: member, line } of entries) {

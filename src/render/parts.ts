@@ -30,7 +30,15 @@ function effortSuffix(f: Frame): string {
   const display = f.config?.display;
   const info = display?.showEffortLevel ? effort(f) : null;
   if (!info) return '';
-  return ` ${paint(formatEffort(info, display?.effortFormat), thinkingColor(info.level))}`;
+  const raw = formatEffort(info, display?.effortFormat);
+  const shown = display?.effortBrackets ? `[${raw}]` : raw;
+  return ` ${paint(shown, thinkingColor(info.level))}`;
+}
+
+/** Separator between segments, per display.separatorStyle. */
+export function separator(f: Frame): string {
+  const s = f.config?.display?.separatorStyle;
+  return s === 'dot' ? ' · ' : s === 'powerline' ? '  ' : ' │ ';
 }
 
 /** `[Opus 5.5 ◑ high | Bedrock]`, or with the provider first when showProvider is on. */
@@ -176,8 +184,13 @@ export function extraPart(f: Frame): string | null {
 export function costPart(f: Frame): string | null {
   const display = f.config?.display;
   const costUsd = display?.showCost === true ? sessionCostUsd(f) : null;
+  const durationMs = f.stdin.cost?.total_duration_ms ?? 0;
+  const rate = display?.showCostRate === true && costUsd !== null && costUsd > 0 && durationMs > 0
+    ? `${formatUsd(costUsd / (durationMs / 3_600_000))}/hr`
+    : null;
   const parts = [
     costUsd !== null ? `${t('label.cost')} ${formatUsd(costUsd)}` : null,
+    rate,
     display?.showDailyCost === true && f.costTotals ? `${t('label.today')} ${formatUsd(f.costTotals.todayUsd)}` : null,
     display?.showWeeklyCost === true && f.costTotals?.weekUsd != null ? `${t('label.week')} ${formatUsd(f.costTotals.weekUsd)}` : null,
   ].filter(Boolean);
@@ -237,6 +250,24 @@ export function phasePart(f: Frame): string | null {
   if (think > 0) bits.push(`THINKING ${think}ch`);
   if (answer > 0) bits.push('ANSWER');
   return paint(`◕‿◕ ${bits.join(' → ')}`, answer > 0 ? OMP.output : OMP.think.high);
+}
+
+/** Prompt-cache timer: HOT countdown to expires_at, HOT when warm, COLD when cold. */
+export function cacheTimerPart(f: Frame): string | null {
+  if (f.config?.display?.showCacheTimer !== true) return null;
+  const pc = f.stdin.prompt_cache;
+  if (!pc) return null;
+  const glyph = '\u{F1C0}';
+  if (pc.warm === false) return paint(`${glyph} COLD`, OMP.cache);
+  const rawExp = typeof pc.expires_at === 'number' && Number.isFinite(pc.expires_at) ? pc.expires_at : null;
+  const exp = rawExp !== null ? (rawExp < 1e12 ? rawExp * 1000 : rawExp) : null;
+  if (exp !== null) {
+    const total = Math.floor(Math.max(0, exp - f.now) / 1000);
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return paint(`${glyph} HOT ${m > 0 ? `${m}m${s}s` : `${s}s`}`, OMP.cache);
+  }
+  return pc.warm === true ? paint(`${glyph} HOT`, OMP.cache) : null;
 }
 
 export function compactionsPart(f: Frame): string | null {
