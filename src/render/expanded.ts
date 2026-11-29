@@ -62,7 +62,8 @@ function arrow(prev: string, next: string): string {
   const n = parseInt(next.slice(1), 16);
   const pr = (p >> 16) & 255, pg = (p >> 8) & 255, pb = p & 255;
   const nr = (n >> 16) & 255, ng = (n >> 8) & 255, nb = n & 255;
-  return `\x1b[38;2;${nr};${ng};${nb}m\x1b[48;2;${pr};${pg};${pb}m\x1b[0m`;
+  const dr = Math.round(nr * 0.72), dg = Math.round(ng * 0.72), db = Math.round(nb * 0.72);
+  return `\x1b[38;2;${dr};${dg};${db}m\x1b[48;2;${pr};${pg};${pb}m\x1b[0m`;
 }
 
 function powerlineJoin(parts: Array<{ text: string; bg: string }>): string {
