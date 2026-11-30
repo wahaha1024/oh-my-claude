@@ -1,0 +1,10 @@
+{
+  "name": "dividers",
+  "version": "0.1.1",
+  "description": "Turn dividers, thinking box and per-turn stats footer for Claude Code",
+  "author": {
+    "name": "wahaha1024",
+    "url": "https://github.com/wahaha1024"
+  },
+  "license": "MIT"
+}

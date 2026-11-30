@@ -60,6 +60,7 @@ export const register: Register = on => {
     const rate = usage.output_tokens / seconds
     const stepMs = steps > 0 ? e.durationMs / steps : e.durationMs
     const line = [
+      '◕‿◕',
       formatClock(await $.clock.now()),
       `Δ ${formatDuration(e.durationMs)}`,
       `↑${formatTokens(usage.input_tokens)}`,

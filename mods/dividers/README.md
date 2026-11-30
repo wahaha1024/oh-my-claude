@@ -1,6 +1,6 @@
-# omp-dividers
+# dividers
 
-An optional **mod** for Claude Code (terminal v2.1.287+) that draws OMP-style turn dividers in the transcript:
+An optional **mod** for Claude Code (terminal v2.1.287+) that draws turn dividers in the transcript:
 
 - a rounded `◕‿◕ THINKING DONE · N chars ◕‿◕` box when a turn thought before answering;
 - a centered `◕‿◕ FINAL ANSWER ◕‿◕` divider;
@@ -9,7 +9,7 @@ An optional **mod** for Claude Code (terminal v2.1.287+) that draws OMP-style tu
 It needs no configuration. Install it from the same marketplace as the status line:
 
 ```
-/plugin install omp-dividers@oh-my-claude
+/plugin install dividers@oh-my-claude
 ```
 
 Or load it without installing:
