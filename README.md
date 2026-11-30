@@ -117,6 +117,16 @@ This writes `~/.claude/scripts/omc.mjs` and `~/.claude/commands/omc.md`, and tak
 /plugin install omp-dividers@oh-my-claude
 ```
 
+### Optional message-box themes
+
+`ui-themes` (in `mods/ui-themes/`) pads the prompt and reply boxes and recolours reply markdown. It follows Claude Code's light/dark setting on session start: dark gets `claude-warm` (terracotta on charcoal), light gets `claude-qingci` (Qingci celadon, colours from [inkstone](https://github.com/Konata9/inkstone)). `claude-warm-light` (warm paper) stays installed and selectable. `/ui-theme <name>` switches themes, `/ui-theme list` lists them, and any hand-picked name is left alone by the automatic switch.
+
+```
+/plugin install ui-themes@oh-my-claude
+```
+
+Theme files live in `~/.claude/ui-themes/` and the active name in `~/.claude/ui-themes/active`; the status line reads the same files, so one switch recolours the boxes, the markdown and the HUD together.
+
 ## Scope
 
 What the plugin controls:

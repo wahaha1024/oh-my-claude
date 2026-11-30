@@ -34,6 +34,32 @@ async function themesDir($: EngineInterface) {
   return dir
 }
 
+// The Claude config dir (settings.json lives here); CLAUDE_CONFIG_DIR wins over HOME.
+async function configDir($: EngineInterface) {
+  const cd = await $.env.get('CLAUDE_CONFIG_DIR')
+  if (cd) return cd
+  const home = (await $.env.get('HOME')) || (await $.env.get('USERPROFILE'))
+  if (!home) return ''
+  return `${home}/.claude`
+}
+
+// Light mode should get light message boxes: read the person's Claude theme setting.
+async function wantsLight($: EngineInterface): Promise<boolean> {
+  try {
+    const d = await configDir($)
+    if (!d) return false
+    const s = JSON.parse(await $.fs.read(`${d}/settings.json`)) as { theme?: unknown }
+    return typeof s.theme === 'string' && s.theme.toLowerCase().includes('light')
+  } catch (err) {
+    void err // unreadable/invalid settings: assume dark, keep claude-warm
+    return false
+  }
+}
+
+// Auto themes follow the light/dark setting; any other active name is the person's own choice.
+// Qingci is the light default; claude-warm-light stays selectable but is no longer auto-managed.
+const AUTO_THEMES: Record<string, true> = { 'claude-warm': true, 'claude-qingci': true }
+
 // Copy built-in themes if missing; never overwrite the person's copies.
 async function seed($: EngineInterface) {
   const d = await themesDir($)
@@ -83,7 +109,14 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     try {
       await seed($)
-      await load($)
+      const active = await load($)
+      if (AUTO_THEMES[active]) {
+        const target = (await wantsLight($)) ? 'claude-qingci' : 'claude-warm'
+        if (target !== active) {
+          await load($, target)
+          await $.fs.write(`${await themesDir($)}/active`, target + '\n')
+        }
+      }
     } catch (err) {
       void err // best-effort: keep the built-in theme if files are missing
     }

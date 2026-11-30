@@ -7,8 +7,10 @@ All notable changes to Claude HUD will be documented in this file.
 ### Added
 - Bundled skills: `answer-me-with-html` (one-page visual HTML explainers) and `chrome-devtools` (Chrome DevTools MCP browser automation and performance profiling).
 - New optional `ui-themes` mod: padded prompt/reply boxes, themed reply markdown and `/ui-theme` to switch themes. The HUD reads the same `~/.claude/ui-themes` files, so one switch recolours the boxes, the markdown and the status line together.
+- `ui-themes` light palette: `claude-qingci` (Qingci celadon, colours from [inkstone](https://github.com/Konata9/inkstone)) is the light default; `claude-warm-light` stays as an optional warm-paper theme.
 
 ### Changed
+- `ui-themes` follows the light/dark setting on session start: dark → `claude-warm`, light → `claude-qingci`. A hand-picked theme name is left untouched.
 - Dark theme now defaults to the `claude-warm` palette (terracotta/charcoal) and draws no per-field background. The OMP obsidian palette stays available with `OH_MY_CLAUDE_THEME=obsidian`; the light macaron status line with `OH_MY_CLAUDE_THEME=light`.
 - Status line colours follow the active per-field palette instead of hard-coded light-catppuccin values, so dark themes no longer leak light hues (e.g. the model and context colours).
 

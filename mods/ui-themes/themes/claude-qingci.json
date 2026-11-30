@@ -1,0 +1,35 @@
+{
+  "name": "claude-qingci",
+  "description": "青瓷 Qingci · cool celadon light (inkstone by Konata9)",
+  "prompt": {
+    "bg": "#d7e4dc"
+  },
+  "reply": {
+    "bg": "#e8f0ec"
+  },
+  "markdown": {
+    "code": "#1a6840",
+    "bold": "#813c85",
+    "heading": "#bc3a46",
+    "link": "#126e82",
+    "bullet": "#bc3a46",
+    "quote": "#495c69",
+    "rule": "#b7c9c0"
+  },
+  "statusline": {
+    "model": "#126e82",
+    "dir": "#2b333e",
+    "git": "#1a6840",
+    "dirty": "#66462a",
+    "label": "#495c69",
+    "muted": "#7d8983",
+    "ok": "#1a6840",
+    "warn": "#66462a",
+    "hot": "#bc3a46",
+    "sep": "#c7d9cf",
+    "modelOpus": "#bc3a46",
+    "modelSonnet": "#66462a",
+    "modelHaiku": "#1a6840",
+    "modelFable": "#813c85"
+  }
+}

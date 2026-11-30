@@ -1,0 +1,35 @@
+{
+  "name": "claude-warm-light",
+  "description": "Warm light: cream message boxes with dark warm-brown markdown",
+  "prompt": {
+    "bg": "#f7ede4"
+  },
+  "reply": {
+    "bg": "#fbf7f2"
+  },
+  "markdown": {
+    "code": "#b45309",
+    "bold": "#3d2f24",
+    "heading": "#b45309",
+    "link": "#b45309",
+    "bullet": "#b45309",
+    "quote": "#7a6a5c",
+    "rule": "#cbb9a8"
+  },
+  "statusline": {
+    "model": "#b45309",
+    "dir": "#3d2f24",
+    "git": "#6b8e5a",
+    "dirty": "#b45309",
+    "label": "#7a6a5c",
+    "muted": "#9b8b7c",
+    "ok": "#6b8e5a",
+    "warn": "#b45309",
+    "hot": "#c0392b",
+    "sep": "#e3d3c4",
+    "modelOpus": "#b45309",
+    "modelSonnet": "#a16207",
+    "modelHaiku": "#6b8e5a",
+    "modelFable": "#a06a8f"
+  }
+}
