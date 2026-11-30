@@ -80,7 +80,8 @@ export const register: Register = on => {
 
     const { Box, Text } = $.ui.resolve(e)
     const columns = e.viewport?.columns ?? 80
-    const width = Math.max(20, columns - 4)
+    // OMP-style compact divider: cap the box/rule width instead of spanning the whole terminal.
+    const width = Math.max(20, Math.min(columns - 4, 78))
     const rule = RULE.repeat(width)
 
     return (
