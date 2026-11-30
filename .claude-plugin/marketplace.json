@@ -25,8 +25,8 @@
       ]
     },
     {
-      "name": "◕‿◕",
-      "source": "./mods/◕‿◕",
+      "name": "dividers",
+      "source": "./mods/dividers",
       "description": "Optional mod: OMP-style thinking box, FINAL ANSWER divider and per-turn stats footer in the transcript.",
       "category": "ui",
       "tags": [
