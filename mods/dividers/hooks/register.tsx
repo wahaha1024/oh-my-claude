@@ -5,7 +5,9 @@ let inTurn = false
 let thinkingChars = 0
 let steps = 0
 
-const ACCENT = '#8839ef'
+// Macaron, low-saturation accents: lavender for thinking, soft orange for the final answer.
+const THINK_ACCENT = '#b9a6dc'
+const FINAL_ACCENT = '#e8bb7e'
 const RULE = '─'
 
 function pad(n: number): string {
@@ -87,13 +89,13 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column">
         {showThinking ? (
-          <Box borderStyle="round" borderColor={ACCENT} width={width} justifyContent="center">
-            <Text color={ACCENT} bold>{`◕‿◕ THINKING DONE · ${thinkingChars} chars ◕‿◕`}</Text>
+          <Box borderStyle="round" borderColor={THINK_ACCENT} width={width} justifyContent="center">
+            <Text color={THINK_ACCENT} bold>{`◕‿◕ THINKING DONE · ${thinkingChars} chars ◕‿◕`}</Text>
           </Box>
         ) : null}
         <Text dimColor>{rule}</Text>
         <Box width={width} justifyContent="center">
-          <Text color={ACCENT} bold>{'◕‿◕ FINAL ANSWER ◕‿◕'}</Text>
+          <Text color={FINAL_ACCENT} bold>{'◕‿◕ FINAL ANSWER ◕‿◕'}</Text>
         </Box>
         <Text dimColor>{rule}</Text>
         {node}
