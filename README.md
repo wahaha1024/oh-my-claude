@@ -34,6 +34,23 @@ claude plugin install oh-my-claude@oh-my-claude
 
 Then run `/reload-plugins` and `/hud` in a session.
 
+## Default mods (recommended)
+
+`dividers` (thinking box, FINAL ANSWER divider, per-turn stats) and `ui-themes` (padded prompt/reply boxes, themed markdown, and `/ui-theme` which also recolours the status line) are the recommended default mods.
+
+Install the main plugin and both mods in one step:
+
+```bash
+node scripts/setup-defaults.mjs
+```
+
+Or inside Claude Code:
+
+```
+/plugin install dividers@oh-my-claude
+/plugin install ui-themes@oh-my-claude
+```
+
 ## What you see
 
 Expanded layout (default): one row per group.
