@@ -62,7 +62,7 @@ export function logicPaths(paths, input) {
   const cwd = absolute(input?.cwd);
   const transcript = absolute(input?.transcript_path);
   const user = { claudeMd: path.join(paths.configDir, 'CLAUDE.md'), rules: path.join(paths.configDir, 'rules'),
-    settings: path.join(paths.configDir, 'settings.json') };
+    settings: path.join(paths.configDir, 'settings.json'), uiThemes: path.join(paths.configDir, 'ui-themes') };
   let project = null;
   if (cwd) {
     const dir = path.join(cwd, '.claude');

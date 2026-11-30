@@ -18,6 +18,10 @@ import { t } from '../i18n/index.ts';
 import { bgAnsi } from './colors.ts';
 import { IS_DARK } from './omp-palette.ts';
 
+// Background blocks (powerline) are a light-mode look. In dark mode the statusline stays
+// background-free and each field keeps its own OBSIDIAN foreground colour.
+const useBg = (f: Frame): boolean => !IS_DARK && f.config?.display?.powerlineBg === true;
+
 const ACTIVITY = new Set<HudElement>(['tools', 'skills', 'mcp', 'agents', 'todos']);
 
 // Powerline block backgrounds: low-saturation macaron pastels (soft lavender / sky / mint / rose /
@@ -119,7 +123,7 @@ function projectLine(f: Frame, bgOffset = 0): string | null {
   add(customLinePart(f, 'last'));
   if (parts.length === 0) return null;
   const ordered = orderParts(parts, f.config?.projectLineOrder ?? DEFAULT_PROJECT_LINE_ORDER).map((text) => padSegment(f, text));
-  if (f.config?.display?.powerlineBg === true && ordered.length > 1) {
+  if (useBg(f) && ordered.length > 1) {
     const bgs = distinctBgs(ordered.map((_, i) => bgAt(i + bgOffset)));
     return powerlineJoin(ordered.map((text, i) => ({ text, bg: bgs[i] })));
   }
@@ -203,7 +207,7 @@ export function expandedLines(f: Frame): string[] {
       seen.add(element);
       const line = elementLine(f, element, separateAlign, rows.length);
       if (line) {
-        const block = f.config?.display?.powerlineBg === true && element !== 'project'
+        const block = useBg(f) && element !== 'project'
           ? elementBlock(f, element, line)
           : withPhase(f, line, element === 'context');
         rows.push({ line: block, activity: ACTIVITY.has(element) });
@@ -222,7 +226,7 @@ export function expandedLines(f: Frame): string[] {
     if (entries.length === 1) {
       const [{ element: only, line }] = entries;
       const single = elementLine(f, only, separateAlign, rows.length) ?? line;
-      const block = f.config?.display?.powerlineBg === true && only !== 'project'
+      const block = useBg(f) && only !== 'project'
         ? elementBlock(f, only, single)
         : withPhase(f, single, only === 'context');
       rows.push({ line: block, activity: ACTIVITY.has(only) });
@@ -233,7 +237,7 @@ export function expandedLines(f: Frame): string[] {
     const padded = entries.map((entry) => ({ ...entry, line: padSegment(f, entry.line) }));
     entries.splice(0, entries.length, ...padded);
     const hasContext = entries.some(({ element: member }) => member === 'context');
-    if (f.config?.display?.powerlineBg === true) {
+    if (useBg(f)) {
       // Flatten to blocks; a context entry's phase marker becomes its own block so it never shares the context colour.
       const blocks: Array<{ text: string }> = [];
       for (const { element, line } of entries) {

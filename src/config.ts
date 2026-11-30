@@ -6,6 +6,7 @@ import type { Language } from './i18n/types.ts';
 import { MAX_TERMINAL_WIDTH } from './utils/terminal.ts';
 import { sanitizeDisplayText } from './utils/sanitize.ts';
 import { truncateString } from './utils/truncate.ts';
+import { OMP } from './render/omp-palette.ts';
 
 const debug = createDebug('config');
 const MAX_CONFIG_FILE_BYTES = 64 * 1024;
@@ -353,16 +354,17 @@ export const DEFAULT_CONFIG: HudConfig = {
     autoCompactWindow: null,
   },
   colors: {
-    context: '#7287fd',
-    usage: '#209fb5',
-    warning: '#df8e1d',
-    usageWarning: '#df8e1d',
-    critical: '#d20f39',
-    model: '#ea76cb',
-    project: '#179299',
-    git: '#6c6f85',
-    gitBranch: '#04a5e5',
-    label: '#6c6f85',
+    // Follow the active palette so the dark theme gets OBSIDIAN hues, not the light defaults.
+    context: OMP.context,
+    usage: OMP.rate,
+    warning: OMP.cache,
+    usageWarning: OMP.cache,
+    critical: OMP.critical,
+    model: OMP.model,
+    project: OMP.path,
+    git: OMP.muted,
+    gitBranch: OMP.cacheTimer,
+    label: OMP.muted,
     custom: 208,
     barFilled: '█',
     barEmpty: '░',

@@ -1,0 +1,25 @@
+{
+  "name": "oh-my-claude-warm",
+  "base": "dark",
+  "overrides": {
+    "claude": "rgb(217,119,87)",
+    "claudeShimmer": "rgb(232,140,110)",
+    "suggestion": "rgb(217,119,87)",
+    "remember": "rgb(217,119,87)",
+    "ide": "rgb(217,119,87)",
+    "bashBorder": "rgb(217,119,87)",
+    "permission": "rgb(163,177,138)",
+    "permissionShimmer": "rgb(185,197,163)",
+    "planMode": "rgb(217,119,87)",
+    "planModeShimmer": "rgb(232,140,110)",
+    "success": "rgb(163,177,138)",
+    "error": "rgb(229,83,75)",
+    "warning": "rgb(224,164,88)",
+    "warningShimmer": "rgb(240,190,130)",
+    "diffAdded": "rgb(163,177,138)",
+    "diffRemoved": "rgb(229,83,75)",
+    "diffAddedWord": "rgb(163,177,138)",
+    "diffRemovedWord": "rgb(229,83,75)",
+    "merged": "rgb(217,119,87)"
+  }
+}

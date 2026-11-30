@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Oh My Claude — OMP-style statusline HUD for Claude Code",
-    "version": "0.22.8"
+    "version": "0.22.9"
   },
   "plugins": [
     {
@@ -34,6 +34,18 @@
         "dividers",
         "thinking",
         "footer"
+      ]
+    },
+    {
+      "name": "ui-themes",
+      "source": "./mods/ui-themes",
+      "description": "Optional mod: padded prompt/reply boxes, themed reply markdown and /ui-theme switching that also recolours the status line.",
+      "category": "ui",
+      "tags": [
+        "mod",
+        "theme",
+        "statusline",
+        "markdown"
       ]
     }
   ]
