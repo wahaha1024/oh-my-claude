@@ -4,6 +4,9 @@ All notable changes to Claude HUD will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Bundled skills: `answer-me-with-html` (one-page visual HTML explainers) and `browser-skill` (Tencent BrowserSkill browser automation, requires the `bsk` CLI), installed with the plugin.
+
 ## [0.15.5] - 2026-11-23
 
 ### Fixed

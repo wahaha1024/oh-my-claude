@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Oh My Claude — OMP-style statusline HUD for Claude Code",
-    "version": "0.22.6"
+    "version": "0.22.7"
   },
   "plugins": [
     {
