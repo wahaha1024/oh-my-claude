@@ -44,6 +44,8 @@ Install the main plugin and both mods in one step:
 node scripts/setup-defaults.mjs
 ```
 
+The installer also sets `viewMode: "verbose"` and `showThinkingSummaries: true` when they are unset, so thinking is shown expanded.
+
 Or inside Claude Code:
 
 ```

@@ -2,6 +2,9 @@
 // Install Oh My Claude plus its default mods (dividers, ui-themes) in one step.
 // Usage: node scripts/setup-defaults.mjs
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const REPO = process.env.OMC_REPO || 'wahaha1024/oh-my-claude';
 const MARKETPLACE = 'oh-my-claude';
@@ -23,6 +26,22 @@ for (const p of PLUGINS) {
   console.log(`> claude plugin install ${p}@${MARKETPLACE}`);
   if (claude(['plugin', 'install', `${p}@${MARKETPLACE}`]) !== 0) failed += 1;
 }
+
+function patchSettings() {
+  const dir = process.env.CLAUDE_CONFIG_DIR?.trim() || path.join(os.homedir(), '.claude');
+  const file = path.join(dir, 'settings.json');
+  let s;
+  try { s = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return; }
+  let changed = false;
+  if (s.viewMode === undefined) { s.viewMode = 'verbose'; changed = true; }
+  if (s.showThinkingSummaries === undefined) { s.showThinkingSummaries = true; changed = true; }
+  if (changed) {
+    fs.writeFileSync(file, `${JSON.stringify(s, null, 2)}\n`);
+    console.log(`enabled viewMode=verbose + showThinkingSummaries in ${file}`);
+  }
+}
+
+patchSettings();
 
 console.log(failed === 0
   ? '\nDone. Reload plugins (or start a new session); /hud sets the status line, /ui-theme switches themes.'

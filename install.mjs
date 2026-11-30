@@ -78,6 +78,9 @@ export function install({ configDir, argv = [], env = process.env }) {
   }
 
   const statusLine = { ...(replaced === 'oh-my-claude' ? settings.statusLine : {}), type: 'command', command };
+  // Oh My Claude default: show thinking expanded (only when the user has not chosen otherwise).
+  if (settings.viewMode === undefined) settings.viewMode = 'verbose';
+  if (settings.showThinkingSummaries === undefined) settings.showThinkingSummaries = true;
   // Write the real file (settings.json is often a dotfiles symlink) and keep its permissions.
   const target = fs.existsSync(settingsPath) ? fs.realpathSync(settingsPath) : settingsPath;
   const mode = fs.existsSync(target) ? fs.statSync(target).mode & 0o777 : 0o600;
