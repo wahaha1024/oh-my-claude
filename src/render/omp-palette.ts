@@ -144,9 +144,11 @@ function resolveTheme(): { mode: OmpThemeMode; palette: OmpPalette } {
   if (env === 'light') return { mode: 'light', palette: LIGHT };
   if (env === 'obsidian') return { mode: 'obsidian', palette: OBSIDIAN };
   if (env === 'warm' || env === 'dark') return { mode: 'warm', palette: WARM };
+  // An explicit light theme wins: ui-themes only ships dark palettes, so a light user
+  // must not be flipped to warm just because the mod seeded an active theme file.
+  if (readSettingsTheme() === 'light') return { mode: 'light', palette: LIGHT };
   const ui = readUiThemesPalette();
   if (ui) return { mode: 'warm', palette: ui };
-  if (readSettingsTheme() === 'light') return { mode: 'light', palette: LIGHT };
   return { mode: 'warm', palette: WARM };
 }
 
