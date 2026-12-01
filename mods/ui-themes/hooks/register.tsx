@@ -300,6 +300,7 @@ export const register: Register = on => {
         isExpanded: p.isExpanded,
       },
       e.viewport.columns,
+      theme.prompt.bg,
     )
   })
 
@@ -334,6 +335,6 @@ export const register: Register = on => {
       isErrored: c.isErrored,
       isInterrupted: c.isInterrupted,
     }))
-    return ToolGroupCard({ Box, Text }, calls, e.viewport.columns, Boolean(p.isExpanded))
+    return ToolGroupCard({ Box, Text }, calls, e.viewport.columns, Boolean(p.isExpanded), theme.prompt.bg)
   })
 }
