@@ -43,6 +43,10 @@ function patchSettings() {
 
 patchSettings();
 
+console.log('> node scripts/setup-font.mjs');
+const font = spawnSync(process.execPath, [path.join(import.meta.dirname, 'setup-font.mjs')], { stdio: 'inherit' });
+if (font.status !== 0) console.log('font setup skipped or failed (OMC_SKIP_FONT=1 to opt out permanently)');
+
 console.log(failed === 0
   ? '\nDone. Reload plugins (or start a new session); /hud sets the status line, /ui-theme switches themes.'
   : `\nFinished with ${failed} plugin(s) reporting an error — often "already installed"; check \`claude plugin list\`.`);
