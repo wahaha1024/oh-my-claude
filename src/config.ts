@@ -294,7 +294,7 @@ export const DEFAULT_CONFIG: HudConfig = {
     skillsMaxVisible: 4,
     showAgents: true,
     showTodos: true,
-    todoTree: false,
+    todoTree: true,
     showSessionName: true,
     showAuth: false,
     showAuthUser: false,
