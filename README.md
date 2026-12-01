@@ -157,7 +157,9 @@ Theme files live in `~/.claude/ui-themes/` and the active name in `~/.claude/ui-
 
 ### Tool call cards
 
-The same mod draws every tool call the OMP way: an `❯` command head with its wall time, a dim `│` gutter for the output, and a `… +N lines (ctrl+o to expand)` fold. A failed call keeps `✗` and its error text (`⊘` marks an interrupted one). Colours come from the active theme, so the call rows use the same palette as the boxes. Claude Code draws a tool row inside an inline context, so the row is text only, with no border box; `ctrl+o` shows the whole transcript.
+The same mod draws every tool call the OMP way: a rounded card that wraps the whole call, the command on the head line with right-aligned tags (`+err`, `exit N`, `↑ first N` when the output was cut, the wall time), a `─ Output ─` rule, the captured output with a `… +N lines (ctrl+o to expand)` fold, and a `─ Wall: X · Timeout: Y ─` footer. An inline `node -e` / `python -c` script gets a `[js ↓]` / `[py ↓]` mark on its command line and the script lines are tinted with the code colour. A failed call keeps `✗` and its error text; `⊘` marks an interrupted one. Colours come from the active theme, so the cards use the same palette as the boxes.
+
+Tool groups render in a block context, so the card is an Ink `Box` with a real round border; a bare `ToolUse` renders inline where `Box` is refused, so there the same card is drawn with box-drawing characters. `ctrl+o` shows the whole output either way.
 
 ## Scope
 

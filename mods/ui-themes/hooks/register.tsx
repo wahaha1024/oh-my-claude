@@ -1,7 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { MD, renderMarkdown } from './markdown'
-import { ToolRow, recordElapsed } from './tools'
+import { ToolGroupCard, ToolRow, recordElapsed } from './tools'
 
 // Themes live in ~/.claude/ui-themes/<name>.json and the active name in ~/.claude/ui-themes/active.
 // The HUD status line reads the same files (src/render/omp-palette.ts), so /ui-theme switches the
@@ -299,6 +299,7 @@ export const register: Register = on => {
         isInterrupted: p.isInterrupted,
         isExpanded: p.isExpanded,
       },
+      e.viewport.columns,
     )
   })
 
@@ -308,5 +309,31 @@ export const register: Register = on => {
     if (e.props.isErrored) return next(e)
     const { Text } = $.ui.resolve(e)
     return <Text></Text>
+  })
+
+  // One rounded OMP card per call. ToolGroup is a block context, so a Box border is allowed
+  // here (ToolUse is inline and stays text-only); this hook owns every call's drawing.
+  on('ui.render', { component: 'ToolGroup' }, ($, e) => {
+    const { Box, Text } = $.ui.resolve(e)
+    const p = e.props
+    const raw = (p.calls ?? []) as Array<{
+      tool_use_id: string
+      tool: string
+      input: unknown
+      output: unknown
+      isRunning?: boolean
+      isErrored?: boolean
+      isInterrupted?: boolean
+    }>
+    const calls = raw.map(c => ({
+      tool: c.tool,
+      input: c.input,
+      output: c.output,
+      toolId: c.tool_use_id,
+      isRunning: c.isRunning,
+      isErrored: c.isErrored,
+      isInterrupted: c.isInterrupted,
+    }))
+    return ToolGroupCard({ Box, Text }, calls, e.viewport.columns, Boolean(p.isExpanded))
   })
 }

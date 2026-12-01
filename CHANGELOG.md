@@ -9,7 +9,7 @@ All notable changes to Claude HUD will be documented in this file.
 - Bundled skills: `answer-me-with-html` (one-page visual HTML explainers) and `chrome-devtools` (Chrome DevTools MCP browser automation and performance profiling).
 - New optional `ui-themes` mod: padded prompt/reply boxes, themed reply markdown and `/ui-theme` to switch themes. The HUD reads the same `~/.claude/ui-themes` files, so one switch recolours the boxes, the markdown and the status line together.
 - `ui-themes` light palette: `claude-qingci` (Qingci celadon, colours from [inkstone](https://github.com/Konata9/inkstone)) is the light default; `claude-warm-light` stays as an optional warm-paper theme.
-- `ui-themes` tool call cards: each call draws OMP-style as `❯ command` with its wall time, a dim `│` gutter for the output and a `… +N lines (ctrl+o to expand)` fold; a failed call keeps `✗` and its error text, an interrupted one `⊘`. Colours follow the active theme.
+- `ui-themes` tool call cards: each call draws OMP-style as a rounded card — the command on the head line with right-aligned tags (`+err`, `exit N`, `↑ first N` when the output was cut, the wall time), a `─ Output ─` rule, the captured output behind a `… +N lines (ctrl+o to expand)` fold, and a `─ Wall: X · Timeout: Y ─` footer; an inline `node -e` / `python -c` script gets a `[js ↓]` / `[py ↓]` mark. A failed call keeps `✗` and its error text, an interrupted one `⊘`. Colours follow the active theme.
 
 ### Changed
 - `ui-themes` follows the light/dark setting on session start: dark → `claude-warm`, light → `claude-qingci`. A hand-picked theme name is left untouched.
