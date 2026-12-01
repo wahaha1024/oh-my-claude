@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Install Oh My Claude plus its default mods (dividers, ui-themes) in one step.
+// Install Oh My Claude plus its default mods (dividers, ui-themes) and frontend-design in one step.
 // Usage: node scripts/setup-defaults.mjs
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -9,6 +9,9 @@ import path from 'node:path';
 const REPO = process.env.OMC_REPO || 'wahaha1024/oh-my-claude';
 const MARKETPLACE = 'oh-my-claude';
 const PLUGINS = ['oh-my-claude', 'dividers', 'ui-themes'];
+const OFFICIAL_REPO = 'anthropics/claude-plugins-official';
+const OFFICIAL_MARKETPLACE = 'claude-plugins-official';
+const EXTRA = [['frontend-design', OFFICIAL_MARKETPLACE]];
 
 const shell = process.platform === 'win32';
 function claude(args) {
@@ -25,6 +28,13 @@ let failed = 0;
 for (const p of PLUGINS) {
   console.log(`> claude plugin install ${p}@${MARKETPLACE}`);
   if (claude(['plugin', 'install', `${p}@${MARKETPLACE}`]) !== 0) failed += 1;
+}
+
+console.log(`> claude plugin marketplace add ${OFFICIAL_REPO}`);
+claude(['plugin', 'marketplace', 'add', OFFICIAL_REPO]); // non-zero when it already exists; that's fine
+for (const [p, market] of EXTRA) {
+  console.log(`> claude plugin install ${p}@${market}`);
+  if (claude(['plugin', 'install', `${p}@${market}`]) !== 0) failed += 1;
 }
 
 function patchSettings() {
