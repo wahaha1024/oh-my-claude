@@ -1,6 +1,6 @@
 {
   "name": "ui-themes",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Switchable UI themes: padded prompt/reply boxes, themed reply markdown and a matching status line. /ui-theme to switch.",
   "author": {
     "name": "wahaha1024",
