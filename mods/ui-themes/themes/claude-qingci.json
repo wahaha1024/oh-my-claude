@@ -8,7 +8,7 @@
     "bg": "#e8f0ec"
   },
   "card": {
-    "bg": "#f4f1fb"
+    "bg": "#e6e9ef"
   },
   "markdown": {
     "code": "#1a6840",
@@ -17,7 +17,7 @@
     "link": "#126e82",
     "bullet": "#bc3a46",
     "quote": "#495c69",
-    "rule": "#c9c2dd"
+    "rule": "#bcc0cc"
   },
   "statusline": {
     "model": "#126e82",
