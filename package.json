@@ -1,6 +1,6 @@
 {
   "name": "oh-my-claude",
-  "version": "0.22.24",
+  "version": "0.22.25",
   "description": "Oh My Claude — OMP-style statusline HUD for Claude Code",
   "type": "module",
   "main": "hud.mjs",

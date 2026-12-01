@@ -320,7 +320,7 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('ui.render', { component: 'ToolUse', surface: 'terminal' }, ($, e, next) => {
+  on('ui.render', { component: 'ToolUse' }, ($, e, next) => {
     const columns = e.viewport?.columns ?? 0
     if (columns < MIN_TOOL_COLUMNS || (!e.props.isRunning && !ownsResult(e.props.tool, e.props.output))) return next(e)
     const { Box, Text } = $.ui.resolve(e)
@@ -340,13 +340,13 @@ export const register: Register = on => {
   })
 
   // Leave rich, unknown and unsupported results to their native renderers.
-  on('ui.render', { component: 'ToolResult', surface: 'terminal' }, ($, e, next) => {
+  on('ui.render', { component: 'ToolResult' }, ($, e, next) => {
     if ((e.viewport?.columns ?? 0) < MIN_TOOL_COLUMNS || !ownsResult(e.props.tool, e.props.output)) return next(e)
     const { Text } = $.ui.resolve(e)
     return <Text></Text>
   })
 
-  on('ui.render', { component: 'ToolGroup', surface: 'terminal' }, ($, e, next) => {
+  on('ui.render', { component: 'ToolGroup' }, ($, e, next) => {
     const columns = e.viewport?.columns ?? 0
     const p = e.props
     if (columns < MIN_TOOL_COLUMNS || p.calls.length === 0 || p.calls.some(c =>
