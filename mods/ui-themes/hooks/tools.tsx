@@ -1,7 +1,8 @@
-// Tool calls drawn like OMP: one `❯ command` head, a dim `│` gutter for the output,
-// and a +N lines fold. The terminal draws a ToolUse row inside an inline context, so
-// the tree stays Text-only (a Box there is refused: "Box inside an inline element").
-// Colours come from the active theme (MD.rule / MD.bullet): the palette is unchanged.
+// Tool calls drawn like OMP: a rounded card with a `╭─╮` frame, syntax-coloured command,
+// an `├─ Output ─┤` divider, `+/-` diffs and a `╰─ elapsed ─╯` footer. The terminal draws a
+// ToolUse row inside an inline context, so the tree stays Text-only (a Box there is refused:
+// "Box inside an inline element"); every border is therefore a box-drawing character.
+// Colours come from the active theme (MD.*); red/green are kept for error and diff meaning.
 import type { BoxProps, ElementConstructor, RenderNode, TextProps } from 'claude-code'
 import { MD } from './markdown'
 
@@ -10,6 +11,10 @@ export type Table = {
   Box: ElementConstructor<BoxProps>
   Text: ElementConstructor<TextProps>
 }
+
+type Color = string | undefined
+/** A run of text with an optional colour, the unit of syntax highlighting. */
+type Tok = { t: string; c?: Color }
 
 /** Wall time of a finished call, keyed by tool_use_id; filled by tool.call. */
 const ELAPSED = new Map<string, number>()
@@ -25,6 +30,110 @@ function str(v: unknown): string {
 function obj(v: unknown): Record<string, unknown> {
   return v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
 }
+
+/* ------------------------------------------------------------------ *
+ * Width helpers: terminal cells, so CJK stays aligned in the frame.
+ * ------------------------------------------------------------------ */
+
+function cellWidth(s: string): number {
+  let w = 0
+  for (const ch of s) {
+    const cp = ch.codePointAt(0) ?? 0
+    w +=
+      cp >= 0x1100 &&
+      (cp <= 0x115f ||
+        cp === 0x2329 ||
+        cp === 0x232a ||
+        (cp >= 0x2e80 && cp <= 0xa4cf && cp !== 0x303f) ||
+        (cp >= 0xac00 && cp <= 0xd7a3) ||
+        (cp >= 0xf900 && cp <= 0xfaff) ||
+        (cp >= 0xfe30 && cp <= 0xfe6f) ||
+        (cp >= 0xff00 && cp <= 0xff60) ||
+        (cp >= 0xffe0 && cp <= 0xffe6) ||
+        (cp >= 0x1f300 && cp <= 0x1f64f) ||
+        (cp >= 0x1f900 && cp <= 0x1f9ff) ||
+        (cp >= 0x20000 && cp <= 0x3fffd))
+        ? 2
+        : 1
+  }
+  return w
+}
+
+function tokensWidth(toks: Tok[]): number {
+  let w = 0
+  for (const t of toks) w += cellWidth(t.t)
+  return w
+}
+
+/** Truncate to `width` cells with an ellipsis; never wider than `width`. */
+function trunc(s: string, width: number): string {
+  if (width <= 0) return ''
+  if (cellWidth(s) <= width) return s
+  let out = ''
+  let w = 0
+  for (const ch of s) {
+    const cw = cellWidth(ch)
+    if (w + cw > width - 1) break
+    out += ch
+    w += cw
+  }
+  return `${out}…`
+}
+
+function padTo(s: string, width: number): string {
+  return s + ' '.repeat(Math.max(0, width - cellWidth(s)))
+}
+
+/** `─ label ─────` filled to `width` cells; empty label is a plain rule. */
+function ruleMid(label: string, width: number): string {
+  const head = label ? `─ ${label} ` : ''
+  return head + '─'.repeat(Math.max(0, width - cellWidth(head)))
+}
+
+/* ------------------------------------------------------------------ *
+ * A tiny syntax highlighter: strings, variables, comments, keywords.
+ * Good enough to colour a shell command the way OMP does, without a
+ * real lexer. Colours are drawn from the theme's markdown palette.
+ * ------------------------------------------------------------------ */
+
+const KEYWORDS = new Set([
+  'if', 'then', 'else', 'elif', 'fi', 'for', 'while', 'until', 'do', 'done', 'case', 'esac',
+  'function', 'return', 'export', 'local', 'in', 'select', 'time', 'echo', 'printf', 'print',
+  'cd', 'ls', 'mkdir', 'rm', 'rmdir', 'cp', 'mv', 'cat', 'grep', 'sed', 'awk', 'sleep', 'node',
+  'python', 'python3', 'py', 'npm', 'npx', 'pnpm', 'yarn', 'git', 'curl', 'wget', 'orca', 'bash',
+  'sh', 'source', 'set', 'unset', 'test', 'true', 'false', 'import', 'from', 'def', 'class',
+  'const', 'let', 'var', 'await', 'async', 'function', 'new', 'this', 'try', 'catch', 'finally',
+])
+
+function highlight(line: string): Tok[] {
+  const toks: Tok[] = []
+  const re = /('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`|\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|#[^\n]*|[A-Za-z_][A-Za-z0-9_.-]*|\d+(?:\.\d+)?|\s+|[^A-Za-z0-9_\s])/g
+  for (const m of line.matchAll(re)) {
+    const s = m[0]
+    let c: Color
+    if (s.startsWith('#') && s.length > 1) c = MD.quote
+    else if (s[0] === "'" || s[0] === '"' || s[0] === '`') c = MD.code
+    else if (s[0] === '$') c = MD.link
+    else if (KEYWORDS.has(s)) c = MD.heading
+    else if (/^\d/.test(s)) c = MD.link
+    toks.push(c ? { t: s, c } : { t: s })
+  }
+  return toks.length ? toks : [{ t: line }]
+}
+
+/** Language of an inline script in a command (`node -e`, `python -c`), else 'bash'. */
+function scriptLang(title: string[]): string {
+  const all = title.join('\n')
+  if (/\bnode\b[^\n]*?\s(?:-e|--eval)\b/.test(all)) return 'js'
+  if (/\b(?:python3?|py)\b[^\n]*?\s-c\b/.test(all)) return 'py'
+  if (/\bruby\b[^\n]*?\s-e\b/.test(all)) return 'rb'
+  if (/\bperl\b[^\n]*?\s-e\b/.test(all)) return 'pl'
+  return 'bash'
+}
+
+/* ------------------------------------------------------------------ *
+ * What a call shows: the command head lines, and its body rows.
+ * ------------------------------------------------------------------ */
 
 /** The command part of a call: what stands after the ❯, one string per line. */
 export function headLines(tool: string, input: unknown): string[] {
@@ -58,7 +167,7 @@ export function headLines(tool: string, input: unknown): string[] {
     case 'Task':
       return one('Task', i.description ?? i.subagent_type)
     case 'TodoWrite':
-      return ['Update todos']
+      return ['Todos']
     default: {
       let brief = ''
       try {
@@ -72,39 +181,104 @@ export function headLines(tool: string, input: unknown): string[] {
   }
 }
 
-/** Lines of output a call produced, tool-aware. Empty when there is nothing worth drawing. */
-export function bodyLines(tool: string, input: unknown, output: unknown): string[] {
-  // A failed call hands the model's error text as a plain string; keep every line.
-  if (typeof output === 'string') {
-    // The engine prefixes failures with "Error: Exit code N"; the card shows that as a tag.
-    return output.split('\n').filter(line => line.length > 0 && !/^Error: Exit code \d+$/.test(line))
+type BodyRow =
+  | { kind: 'line'; toks: Tok[]; dim?: boolean }
+  | { kind: 'sep'; label: string; c?: Color }
+
+/** Split text into coloured lines; a colour per line is optional (stderr, diffs). */
+function textRows(text: string, c?: Color, dim = false): BodyRow[] {
+  return text
+    .split('\n')
+    .filter(line => line.length > 0)
+    .map(line => ({ kind: 'line' as const, toks: c ? [{ t: line, c }] : [{ t: line }], dim }))
+}
+
+/** Diff between two strings, drawn as DELETION (red) then ADDITION (green) blocks. */
+function diffRows(oldText: string, newText: string): BodyRow[] {
+  const rows: BodyRow[] = []
+  const oldLines = oldText ? oldText.split('\n') : []
+  const newLines = newText ? newText.split('\n') : []
+  if (oldLines.length) {
+    rows.push({ kind: 'sep', label: 'DELETION', c: MD.quote })
+    for (const l of oldLines) rows.push({ kind: 'line', toks: [{ t: `- ${l}`, c: 'red' }] })
   }
-  if (!output || typeof output !== 'object') return []
+  if (newLines.length) {
+    rows.push({ kind: 'sep', label: 'ADDITION', c: MD.quote })
+    for (const l of newLines) rows.push({ kind: 'line', toks: [{ t: `+ ${l}`, c: 'green' }] })
+  }
+  return rows
+}
+
+function todoRows(input: unknown): BodyRow[] {
+  const list = obj(input).todos
+  if (!Array.isArray(list)) return []
+  const rows: BodyRow[] = []
+  for (const raw of list) {
+    const item = obj(raw)
+    const content = str(item.content)
+    const status = str(item.status)
+    if (status === 'completed') rows.push({ kind: 'line', toks: [{ t: `✔ ${content}`, c: 'green' }] })
+    else if (status === 'in_progress') rows.push({ kind: 'line', toks: [{ t: `⏺ ${content}`, c: MD.heading }] })
+    else rows.push({ kind: 'line', toks: [{ t: `☐ ${content}`, c: MD.quote }] })
+  }
+  return rows
+}
+
+/** Lines of output a call produced, tool-aware. Empty when there is nothing worth drawing. */
+export function bodyRows(tool: string, input: unknown, output: unknown): BodyRow[] {
+  // A failed call hands the model's error text as a plain string; show it in red.
+  if (typeof output === 'string') {
+    return textRows(
+      output.split('\n').filter(line => !/^Error: Exit code \d+$/.test(line)).join('\n'),
+      'red',
+    )
+  }
+  if (!input && !output) return []
   const o = obj(output)
-  if (typeof o.stdout === 'string' || typeof o.stderr === 'string') {
-    const text = [str(o.stdout), str(o.stderr)].filter(Boolean).join('')
-    return text.split('\n').filter(line => line.length > 0)
+  const i = obj(input)
+  if (tool === 'TodoWrite') return todoRows(input)
+  if (tool === 'Write') {
+    const content = str(i.content)
+    return content ? diffRows('', content) : [{ kind: 'line', toks: [{ t: 'Wrote file', c: MD.quote }], dim: true }]
+  }
+  if (tool === 'Edit' || tool === 'MultiEdit') {
+    if (worktreeEdits(tool, i).length) {
+      const rows: BodyRow[] = []
+      for (const [oldS, newS] of worktreeEdits(tool, i)) rows.push(...diffRows(oldS, newS))
+      return rows
+    }
+    return []
+  }
+  if (output && typeof output === 'object' && (typeof o.stdout === 'string' || typeof o.stderr === 'string')) {
+    const rows: BodyRow[] = []
+    const out = str(o.stdout)
+    if (out) rows.push(...textRows(out, undefined, true))
+    const err = str(o.stderr)
+    if (err) rows.push(...textRows(err, 'red'))
+    return rows
   }
   switch (tool) {
-    case 'Write': {
-      const content = str(obj(input).content)
-      const n = content ? content.split('\n').length : 0
-      const path = str(o.filePath ?? o.file_path ?? obj(input).file_path)
-      return [n ? `Wrote ${n} lines to ${path}` : `Wrote ${path}`]
-    }
     case 'Read':
-      return []
-    case 'Edit':
-    case 'MultiEdit':
-      return ['Applied edits']
-    case 'TodoWrite':
+    case 'Glob':
+    case 'Grep':
+    case 'WebFetch':
+    case 'WebSearch':
       return []
     default: {
-      if (typeof o.content === 'string') return str(o.content).split('\n').filter(Boolean)
-      if (typeof o.message === 'string') return str(o.message).split('\n').filter(Boolean)
+      if (typeof o.content === 'string') return textRows(o.content, undefined, true)
+      if (typeof o.message === 'string') return textRows(o.message, undefined, true)
       return []
     }
   }
+}
+
+function worktreeEdits(tool: string, i: Record<string, unknown>): Array<[string, string]> {
+  if (tool === 'MultiEdit' && Array.isArray(i.edits)) {
+    return i.edits.map(e => [str(obj(e).old_string), str(obj(e).new_string)] as [string, string])
+  }
+  const oldS = str(i.old_string)
+  const newS = str(i.new_string)
+  return oldS || newS ? [[oldS, newS]] : []
 }
 
 /** Non-zero exit code carried in a failed call's output, or null. */
@@ -117,102 +291,8 @@ function exitCodeOf(output: unknown): number | null {
   return m ? Number(m[1]) : null
 }
 
-/** Inline `node -e` / `python -c` style script in a command; multi-line heads put the code on the next lines. */
-function scriptMark(heads: string[]): { mark: number; lang: string; from: number | null } | null {
-  for (let i = 0; i < heads.length; i++) {
-    const l = heads[i]
-    let lang: string | null = null
-    if (/\bnode\b[^\n]*?\s(?:-e|--eval)\b/.test(l)) lang = 'js'
-    else if (/\b(?:python3?|py)\b[^\n]*?\s-c\b/.test(l)) lang = 'py'
-    else if (/\bruby\b[^\n]*?\s-e\b/.test(l)) lang = 'rb'
-    else if (/\bperl\b[^\n]*?\s-e\b/.test(l)) lang = 'pl'
-    if (lang) return { mark: i, lang, from: i + 1 < heads.length ? i + 1 : null }
-  }
-  return null
-}
-
 function fmtMs(ms: number): string {
   return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms)}ms`
-}
-
-export type ToolRowProps = {
-  tool: string
-  input: unknown
-  output: unknown
-  toolId: string
-  isRunning: boolean
-  isErrored: boolean
-  isInterrupted?: boolean
-  isExpanded?: boolean
-}
-
-export function ToolRow(t: Table, p: ToolRowProps, columns: number): El {
-  const { Text } = t
-  const total = Math.max(CARD_MIN, Math.min(columns - 2, CARD_MAX))
-  return <Text>{renderCardText(p, total, Boolean(p.isExpanded))}</Text>
-}
-
-/* ------------------------------------------------------------------ *
- * OMP-style rounded card, drawn inside ToolGroup.
- * ToolGroup renders in a block context, so a Box with a round border is
- * allowed there (unlike ToolUse, which is inline and text-only).
- * ------------------------------------------------------------------ */
-
-/** Terminal-cell width of a string (CJK / wide glyphs take two cells). */
-function cellWidth(s: string): number {
-  let w = 0
-  for (const ch of s) {
-    const cp = ch.codePointAt(0) ?? 0
-    w +=
-      cp >= 0x1100 &&
-      (cp <= 0x115f ||
-        cp === 0x2329 ||
-        cp === 0x232a ||
-        (cp >= 0x2e80 && cp <= 0xa4cf && cp !== 0x303f) ||
-        (cp >= 0xac00 && cp <= 0xd7a3) ||
-        (cp >= 0xf900 && cp <= 0xfaff) ||
-        (cp >= 0xfe30 && cp <= 0xfe6f) ||
-        (cp >= 0xff00 && cp <= 0xff60) ||
-        (cp >= 0xffe0 && cp <= 0xffe6) ||
-        (cp >= 0x1f300 && cp <= 0x1f64f) ||
-        (cp >= 0x1f900 && cp <= 0x1f9ff) ||
-        (cp >= 0x20000 && cp <= 0x3fffd))
-        ? 2
-        : 1
-  }
-  return w
-}
-
-/** Truncate to `width` cells with an ellipsis; never wider than `width`. */
-function trunc(s: string, width: number): string {
-  if (width <= 0) return ''
-  if (cellWidth(s) <= width) return s
-  let out = ''
-  let w = 0
-  for (const ch of s) {
-    const cw = cellWidth(ch)
-    if (w + cw > width - 1) break
-    out += ch
-    w += cw
-  }
-  return `${out}…`
-}
-
-/** Left text + right-aligned tags, padded to exactly `width` cells. */
-function row(line: string, tags: string[], width: number): string {
-  const tag = tags.join(' · ')
-  if (!tag) return trunc(line, width) + ' '.repeat(Math.max(0, width - Math.min(width, cellWidth(line))))
-  const tagW = cellWidth(tag)
-  if (tagW + 2 >= width) return trunc(tag, width)
-  const left = trunc(line, width - tagW - 1)
-  const gap = Math.max(1, width - cellWidth(left) - tagW)
-  return left + ' '.repeat(gap) + tag
-}
-
-/** A `─ label ─────` rule padded to `width` cells. */
-function rule(label: string, width: number): string {
-  const head = label ? `─ ${label} ` : '─'
-  return head + '─'.repeat(Math.max(0, width - cellWidth(head)))
 }
 
 export type CallInfo = {
@@ -230,64 +310,139 @@ const CARD_MIN = 46
 const CARD_MAX = 118
 const CARD_FOLD = 10
 
-export function ToolCard(t: Table, call: CallInfo, columns: number, isExpanded: boolean): El {
-  const { Box, Text } = t
-  const inner = Math.max(CARD_MIN, Math.min(columns - 2, CARD_MAX)) - 4
+function contentRow(
+  Text: ElementConstructor<TextProps>,
+  inner: number,
+  toks: Tok[],
+  tags: string[],
+  opts: { dim?: boolean; border: Color } = { border: MD.rule },
+): El {
+  const tag = tags.join(' · ')
+  const tagW = tag ? cellWidth(tag) : 0
+  const avail = inner - (tag ? tagW + 1 : 0)
+  let body = toks
+  if (tokensWidth(body) > avail) {
+    body = [{ t: trunc(body.map(x => x.t).join(''), Math.max(0, avail)) }]
+  }
+  const bodyW = tokensWidth(body)
+  const pad = tag ? Math.max(1, inner - bodyW - tagW) : Math.max(0, inner - bodyW)
+  const tail = ' '.repeat(pad) + (tag ? tag : '')
+  return (
+    <Text>
+      <Text color={opts.border}>│ </Text>
+      {body.map((x, i) => (
+        <Text key={`k${i}`} color={x.c} dimColor={opts.dim && !x.c}>
+          {x.t}
+        </Text>
+      ))}
+      <Text color={opts.border}>{`${tail} │`}</Text>
+    </Text>
+  )
+}
+
+function sepRow(Text: ElementConstructor<TextProps>, total: number, label: string, c: Color): El {
+  return <Text color={c ?? MD.rule}>{`├${ruleMid(label, total - 2)}┤`}</Text>
+}
+
+/**
+ * The whole rounded card for one call, as a sequence of Text nodes with "\n" between.
+ * Text-only: safe inside the inline ToolUse context and reused verbatim by ToolGroup.
+ */
+function renderCard(t: Table, call: CallInfo, columns: number, isExpanded: boolean): El {
+  const { Text } = t
+  const total = Math.max(CARD_MIN, Math.min(columns - 2, CARD_MAX))
+  const inner = total - 4
   const heads = headLines(call.tool, call.input)
   const title = heads.length ? heads : [call.tool]
-  const script = scriptMark(title)
-  const body = bodyLines(call.tool, call.input, call.output)
+  const lang = call.tool === 'Bash' ? scriptLang(title) : null
+  const body = bodyRows(call.tool, call.input, call.output)
   const shown = isExpanded ? body : body.slice(0, CARD_FOLD)
   const hidden = isExpanded ? 0 : Math.max(0, body.length - shown.length)
   const ms = call.isRunning ? null : (ELAPSED.get(call.toolId) ?? null)
   const timeout = obj(call.input).timeout
   const timeoutMs = typeof timeout === 'number' ? timeout : null
 
+  const mark = call.isRunning ? '▶' : call.isInterrupted ? '⊘' : call.isErrored ? '✗' : '✓'
+  const markColor = call.isErrored ? 'red' : call.isInterrupted ? 'yellow' : call.isRunning ? MD.heading : 'green'
+
   const tags: string[] = []
   if (call.isErrored) tags.push('+err')
   const code = exitCodeOf(call.output)
   if (code !== null) tags.push(`exit ${code}`)
   if (call.isInterrupted) tags.push('⨯ interrupted')
-  if (hidden > 0) tags.push(`↑ first ${shown.length}`)
   if (ms !== null) tags.push(fmtMs(ms))
 
-  const foot = ms === null ? '' : `Wall: ${fmtMs(ms)}${timeoutMs ? ` · Timeout: ${timeoutMs / 1000}s` : ''}`
+  const nodes: El[] = []
+  nodes.push(<Text color={MD.rule}>{`╭${'─'.repeat(total - 2)}╮`}</Text>)
 
-  return (
-    <Box borderStyle="round" borderColor={MD.rule} paddingX={1} flexDirection="column">
-      {title.map((line, i) => {
-        const isLast = i === title.length - 1
-        let lineTags = isLast ? tags : []
-        if (script && script.mark === i) {
-          const mark = `[${script.lang} ↓]`
-          lineTags = isLast ? [mark, ...tags] : [mark]
-        }
-        const isScript = script !== null && script.from !== null && i >= script.from
-        return (
-          <Text key={`t${i}`} color={isScript ? MD.code : i === 0 && call.isErrored ? 'red' : undefined}>
-            {row(line, lineTags, inner)}
-          </Text>
-        )
-      })}
-      {body.length > 0 || hidden > 0 ? (
-        <Text dimColor>{rule('Output', inner)}</Text>
-      ) : null}
-      {shown.map((line, i) => (
-        <Text key={`o${i}`} dimColor>
-          {trunc(line, inner)}
-        </Text>
-      ))}
-      {hidden > 0 ? (
-        <Text dimColor>{fitPlain(`… +${hidden} lines (ctrl+o to expand)`, inner)}</Text>
-      ) : null}
-      {foot ? <Text dimColor>{rule(foot, inner)}</Text> : null}
-    </Box>
-  )
+  title.forEach((line, i) => {
+    const isLast = i === title.length - 1
+    let toks: Tok[] = lang ? highlight(line) : [{ t: line }]
+    if (i === 0) toks = [{ t: `${mark} `, c: markColor }, ...toks]
+    nodes.push(contentRow(Text, inner, toks, isLast ? tags : [], { border: MD.rule }))
+  })
+
+  if (shown.length && shown[0].kind !== 'sep') {
+    nodes.push(sepRow(Text, total, 'Output', MD.rule))
+  }
+  for (const r of shown) {
+    if (r.kind === 'sep') {
+      nodes.push(sepRow(Text, total, r.label, r.c ?? MD.quote))
+      continue
+    }
+    const plain = r.toks.map(x => x.t).join('')
+    if (r.toks.some(x => x.c)) {
+      nodes.push(contentRow(Text, inner, r.toks, [], { border: MD.rule }))
+    } else {
+      const line = trunc(plain, inner)
+      nodes.push(
+        <Text>
+          <Text color={MD.rule}>│ </Text>
+          <Text dimColor={r.dim !== false}>{padTo(line, inner)}</Text>
+          <Text color={MD.rule}> │</Text>
+        </Text>,
+      )
+    }
+  }
+  if (hidden > 0) {
+    const hint = trunc(`⇣ ${hidden} more · showing ${shown.length} of ${body.length} (Ctrl+O: Expand)`, inner)
+    nodes.push(
+      <Text>
+        <Text color={MD.rule}>│ </Text>
+        <Text dimColor>{padTo(hint, inner)}</Text>
+        <Text color={MD.rule}> │</Text>
+      </Text>,
+    )
+  }
+
+  const foot = ms === null ? '' : `elapsed ${fmtMs(ms)}${timeoutMs ? ` · Timeout: ${timeoutMs / 1000}s` : ''}`
+  nodes.push(<Text color={MD.rule}>{foot ? `╰${ruleMid(foot, total - 2)}╯` : `╰${'─'.repeat(total - 2)}╯`}</Text>)
+
+  const out: El[] = []
+  nodes.forEach((n, i) => {
+    if (i) out.push('\n')
+    out.push(n)
+  })
+  return <Text>{out}</Text>
 }
 
-/** Pad a plain line to `width` cells (used for the fold hint). */
-function fitPlain(s: string, width: number): string {
-  return trunc(s, width) + ' '.repeat(Math.max(0, width - Math.min(width, cellWidth(s))))
+export type ToolRowProps = {
+  tool: string
+  input: unknown
+  output: unknown
+  toolId: string
+  isRunning: boolean
+  isErrored: boolean
+  isInterrupted?: boolean
+  isExpanded?: boolean
+}
+
+export function ToolRow(t: Table, p: ToolRowProps, columns: number): El {
+  return renderCard(t, p, columns, Boolean(p.isExpanded))
+}
+
+export function ToolCard(t: Table, call: CallInfo, columns: number, isExpanded: boolean): El {
+  return renderCard(t, call, columns, isExpanded)
 }
 
 export function ToolGroupCard(t: Table, calls: CallInfo[], columns: number, isExpanded: boolean): El {
@@ -295,54 +450,8 @@ export function ToolGroupCard(t: Table, calls: CallInfo[], columns: number, isEx
   return (
     <Box flexDirection="column">
       {calls.map(c => (
-        <Box key={c.toolId} marginTop={0}>
-          {ToolCard(t, c, columns, isExpanded)}
-        </Box>
+        <Box key={c.toolId}>{renderCard(t, c, columns, isExpanded)}</Box>
       ))}
     </Box>
   )
-}
-
-/**
- * The whole rounded card as one multi-line string, for the inline ToolUse path.
- * ToolUse cannot hold a Box, so the border is drawn with box-drawing characters.
- */
-function renderCardText(call: CallInfo, total: number, isExpanded: boolean): string {
-  const inner = total - 4
-  const heads = headLines(call.tool, call.input)
-  const title = heads.length ? heads : [call.tool]
-  const script = scriptMark(title)
-  const body = bodyLines(call.tool, call.input, call.output)
-  const shown = isExpanded ? body : body.slice(0, CARD_FOLD)
-  const hidden = isExpanded ? 0 : Math.max(0, body.length - shown.length)
-  const ms = call.isRunning ? null : (ELAPSED.get(call.toolId) ?? null)
-  const timeout = obj(call.input).timeout
-  const timeoutMs = typeof timeout === 'number' ? timeout : null
-  const tags: string[] = []
-  if (call.isErrored) tags.push('+err')
-  const code = exitCodeOf(call.output)
-  if (code !== null) tags.push(`exit ${code}`)
-  if (call.isInterrupted) tags.push('⨯ interrupted')
-  if (hidden > 0) tags.push(`↑ first ${shown.length}`)
-  if (ms !== null) tags.push(fmtMs(ms))
-  const foot = ms === null ? '' : `Wall: ${fmtMs(ms)}${timeoutMs ? ` · Timeout: ${timeoutMs / 1000}s` : ''}`
-  const bar = '─'.repeat(Math.max(0, inner + 2))
-  const out: string[] = [`╭${bar}╮`]
-  title.forEach((line, i) => {
-    const isLast = i === title.length - 1
-    let lineTags = isLast ? tags : []
-    if (script && script.mark === i) {
-      const mark = `[${script.lang} ↓]`
-      lineTags = isLast ? [mark, ...tags] : [mark]
-    }
-    out.push(`│ ${row(line, lineTags, inner)} │`)
-  })
-  if (body.length > 0) {
-    out.push(`│ ${rule('Output', inner)} │`)
-    for (const line of shown) out.push(`│ ${fitPlain(line, inner)} │`)
-    if (hidden > 0) out.push(`│ ${fitPlain(`… +${hidden} lines (ctrl+o to expand)`, inner)} │`)
-  }
-  if (foot) out.push(`│ ${rule(foot, inner)} │`)
-  out.push(`╰${bar}╯`)
-  return out.join('\n')
 }

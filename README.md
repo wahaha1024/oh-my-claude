@@ -157,9 +157,9 @@ Theme files live in `~/.claude/ui-themes/` and the active name in `~/.claude/ui-
 
 ### Tool call cards
 
-The same mod draws every tool call the OMP way: a rounded card that wraps the whole call, the command on the head line with right-aligned tags (`+err`, `exit N`, `↑ first N` when the output was cut, the wall time), a `─ Output ─` rule, the captured output with a `… +N lines (ctrl+o to expand)` fold, and a `─ Wall: X · Timeout: Y ─` footer. An inline `node -e` / `python -c` script gets a `[js ↓]` / `[py ↓]` mark on its command line and the script lines are tinted with the code colour. A failed call keeps `✗` and its error text; `⊘` marks an interrupted one. Colours come from the active theme, so the cards use the same palette as the boxes.
+The same mod draws every tool call the OMP way: a rounded card that wraps the whole call. The head line carries a status glyph (`✓` done, `▶` running, `✗` failed, `⊘` interrupted) and the command, syntax-coloured with the theme palette (keywords, strings, variables, comments), with right-aligned tags (`+err`, `exit N`, the wall time). Output sits under a `├─ Output ─┤` divider, tinted dim, with `stderr` in red; a long body collapses to a `│ ⇣ N more · showing X of Y (Ctrl+O: Expand)` hint. The card closes with a `╰─ elapsed X · Timeout: Y ─╯` footer. `Write` shows its content as a green `ADDITION` block; `Edit`/`MultiEdit` show red `DELETION` and green `ADDITION` blocks of `-`/`+` lines; `TodoWrite` shows a checklist of `☐` pending, `⏺` in-progress and `✔` done. An inline `node -e` / `python -c` script is tinted as code. Colours come from the active theme, so the cards use the same palette as the boxes.
 
-Tool groups render in a block context, so the card is an Ink `Box` with a real round border; a bare `ToolUse` renders inline where `Box` is refused, so there the same card is drawn with box-drawing characters. `ctrl+o` shows the whole output either way.
+The card is a single Text tree with box-drawing characters for the frame. A bare `ToolUse` renders in an inline context where `Box` and `engine` nodes are refused ("Box inside an inline element"), so the one renderer serves both `ToolUse` and the block-level `ToolGroup` without a Box. `ctrl+o` shows the whole output either way.
 
 ## Scope
 
