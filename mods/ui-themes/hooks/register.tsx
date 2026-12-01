@@ -1,7 +1,7 @@
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import { MD, renderMarkdown } from './markdown'
-import { ToolGroupCard, ToolRow, recordElapsed } from './tools'
+import { MIN_TOOL_COLUMNS, ToolGroupCard, ToolRow, ownsResult } from './tools'
 
 // Themes live in ~/.claude/ui-themes/<name>.json and the active name in ~/.claude/ui-themes/active.
 // The HUD status line reads the same files (src/render/omp-palette.ts), so /ui-theme switches the
@@ -23,6 +23,7 @@ const theme: Theme = {
   card: { bg: '#2b2536' },
   markdown: {},
 }
+const defaultMarkdown = { ...MD }
 
 let dir = ''
 
@@ -126,10 +127,18 @@ async function load($: EngineInterface, name?: string) {
   } catch (err) {
     throw new Error(`theme ${active} is not valid JSON: ${String(err)}`)
   }
-  // Shape is the theme file contract; a malformed file throws at render, not silently.
   const t = parsed as Theme
-  Object.assign(theme, t)
-  Object.assign(MD, t.markdown)
+  let card = t.card
+  if (!card?.bg) {
+    const shipped = `${$.plugin.root}/themes/${active}.json`
+    try {
+      if (await $.fs.exists(shipped)) card = (JSON.parse(await $.fs.read(shipped)) as Theme).card
+    } catch {
+      // A missing or invalid shipped palette must not block the user's theme.
+    }
+  }
+  Object.assign(theme, t, { card })
+  Object.assign(MD, defaultMarkdown, t.markdown)
   return active
 }
 
@@ -158,6 +167,27 @@ async function applyAutoTheme($: EngineInterface) {
   await load($, target)
   await $.fs.write(`${await themesDir($)}/active`, target + '\n')
   $.ui.invalidate('ui.render')
+}
+
+const started = new Map<string, number>()
+const finished = new Map<string, number>()
+let tick: Timer | undefined
+
+function elapsed($: EngineInterface, id: string): number {
+  const now = Date.now()
+  const start = started.get(id) ?? now
+  started.set(id, start)
+  // Only schedule the next redraw while a running card is actually drawn.
+  tick ??= $.clock.after(1000, () => {
+    tick = undefined
+    $.ui.invalidate('ui.render')
+  })
+  return Math.max(0, now - start)
+}
+
+function finish(id: string, duration: number | undefined) {
+  started.delete(id)
+  if (duration !== undefined && Number.isFinite(duration)) finished.set(id, duration)
 }
 
 export const register: Register = on => {
@@ -273,70 +303,70 @@ export const register: Register = on => {
     )
   })
 
-  // Tool calls: one OMP-style card each (❯ head, indented output, +N lines fold).
-  // The wall time is measured around the real run, so the card can show it.
-  on('tool.call', async (_$, e, next) => {
-    const t0 = Date.now()
-    const res = await next(e)
-    try {
-      recordElapsed(e.tool_use_id, Date.now() - t0)
-    } catch (err) {
-      void err // timing is a nicety; a missing entry just hides the duration
-    }
-    return res
+  // Observe completion without wrapping tool execution or disabling native background runs.
+  on('classic.PostToolUse', (_$, e, next) => {
+    finish(e.tool_use_id, e.duration_ms)
+    return next(e)
+  })
+  on('classic.PostToolUseFailure', (_$, e, next) => {
+    finish(e.tool_use_id, e.duration_ms)
+    return next(e)
+  })
+  on('session.end', (_$, e, next) => {
+    tick?.cancel()
+    tick = undefined
+    started.clear()
+    finished.clear()
+    return next(e)
   })
 
-  on('ui.render', { component: 'ToolUse' }, ($, e) => {
+  on('ui.render', { component: 'ToolUse', surface: 'terminal' }, ($, e, next) => {
+    const columns = e.viewport?.columns ?? 0
+    if (columns < MIN_TOOL_COLUMNS || (!e.props.isRunning && !ownsResult(e.props.tool, e.props.output))) return next(e)
     const { Box, Text } = $.ui.resolve(e)
     const p = e.props
-    return ToolRow(
-      { Box, Text },
-      {
-        tool: p.tool,
-        input: p.input,
-        output: p.output,
-        toolId: p.tool_use_id,
-        isRunning: p.isRunning,
-        isErrored: p.isErrored,
-        isInterrupted: p.isInterrupted,
-        isExpanded: p.isExpanded,
-      },
-      e.viewport.columns,
-      theme.card?.bg ?? theme.prompt.bg,
-    )
+    return ToolRow({ Box, Text }, {
+      tool: p.tool,
+      input: p.input,
+      output: p.output,
+      toolId: p.tool_use_id,
+      isRunning: p.isRunning,
+      isErrored: p.isErrored,
+      isInterrupted: p.isInterrupted,
+      isExpanded: p.isExpanded,
+      elapsedMs: p.isRunning ? elapsed($, p.tool_use_id) : undefined,
+      wallMs: finished.get(p.tool_use_id),
+    }, columns, theme.card?.bg ?? theme.prompt.bg)
   })
 
-  // The card above already carries the output; keep the row from drawing it twice.
-  // A failed call falls through to the engine so its error detail stays visible.
-  on('ui.render', { component: 'ToolResult' }, ($, e, next) => {
-    if (e.props.isErrored) return next(e)
+  // Leave rich, unknown and unsupported results to their native renderers.
+  on('ui.render', { component: 'ToolResult', surface: 'terminal' }, ($, e, next) => {
+    if ((e.viewport?.columns ?? 0) < MIN_TOOL_COLUMNS || !ownsResult(e.props.tool, e.props.output)) return next(e)
     const { Text } = $.ui.resolve(e)
     return <Text></Text>
   })
 
-  // One rounded OMP card per call. ToolGroup is a block context, so a Box border is allowed
-  // here (ToolUse is inline and stays text-only); this hook owns every call's drawing.
-  on('ui.render', { component: 'ToolGroup' }, ($, e) => {
-    const { Box, Text } = $.ui.resolve(e)
+  on('ui.render', { component: 'ToolGroup', surface: 'terminal' }, ($, e, next) => {
+    const columns = e.viewport?.columns ?? 0
     const p = e.props
-    const raw = (p.calls ?? []) as Array<{
-      tool_use_id: string
-      tool: string
-      input: unknown
-      output: unknown
-      isRunning?: boolean
-      isErrored?: boolean
-      isInterrupted?: boolean
-    }>
-    const calls = raw.map(c => ({
-      tool: c.tool,
-      input: c.input,
-      output: c.output,
-      toolId: c.tool_use_id,
-      isRunning: c.isRunning,
-      isErrored: c.isErrored,
-      isInterrupted: c.isInterrupted,
-    }))
-    return ToolGroupCard({ Box, Text }, calls, e.viewport.columns, Boolean(p.isExpanded), theme.card?.bg ?? theme.prompt.bg)
+    if (columns < MIN_TOOL_COLUMNS || p.calls.length === 0 || p.calls.some(c =>
+      !c.tool_use_id || (!c.isRunning && !ownsResult(c.tool, c.output))
+    )) return next(e)
+    const { Box, Text } = $.ui.resolve(e)
+    const calls = p.calls.map(c => {
+      const toolId = c.tool_use_id!
+      return {
+        tool: c.tool,
+        input: c.input,
+        output: c.output,
+        toolId,
+        isRunning: c.isRunning,
+        isErrored: c.isErrored,
+        isInterrupted: c.isInterrupted,
+        elapsedMs: c.isRunning ? elapsed($, toolId) : undefined,
+        wallMs: finished.get(toolId),
+      }
+    })
+    return ToolGroupCard({ Box, Text }, calls, columns, p.isExpanded, theme.card?.bg ?? theme.prompt.bg)
   })
 }

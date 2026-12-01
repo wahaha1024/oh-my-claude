@@ -1,7 +1,7 @@
 import type { HudElement } from '../config.ts';
 import { DEFAULT_ELEMENT_ORDER, DEFAULT_MERGE_GROUPS, DEFAULT_PROJECT_LINE_ORDER } from '../config.ts';
 import type { Frame } from './frame.ts';
-import { activityLine } from './activity.ts';
+import { activityLine, todoTreeLines } from './activity.ts';
 import { separatorLine, visibleWidth } from './ansi.ts';
 import { contextLine } from './context.ts';
 import { labelText, type LabelAlign } from './labels.ts';
@@ -178,6 +178,7 @@ function withPhase(f: Frame, line: string, when: boolean): string {
 /** The expanded layout: one row per element in elementOrder, merging adjacent mergeGroups members. */
 export function expandedLines(f: Frame): string[] {
   const order = elementOrder(f);
+  const todoTree = f.config?.display?.todoTree === true && (f.transcript.todos?.length ?? 0) > 0;
   const groups = new Map<HudElement, Set<HudElement>>();
   for (const group of f.config?.display?.mergeGroups ?? DEFAULT_MERGE_GROUPS) {
     const members = new Set(group);
@@ -196,6 +197,10 @@ export function expandedLines(f: Frame): string[] {
   for (let index = 0; index < order.length; index += 1) {
     const element = order[index];
     if (seen.has(element)) continue;
+    if (element === 'todos' && todoTree) {
+      seen.add(element);
+      continue;
+    }
 
     const group = groups.get(element);
     const sequence: HudElement[] = [];
@@ -265,6 +270,7 @@ export function expandedLines(f: Frame): string[] {
   }
 
   const lines = rows.map(({ line }) => line);
+  if (todoTree) lines.push(...todoTreeLines(f));
   const gitFiles = gitFilesLine(f);
   if (gitFiles) lines.push(gitFiles);
   // Until sessionTokens is placed in elementOrder, the summary keeps its own last line.

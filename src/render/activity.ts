@@ -4,7 +4,7 @@ import { t } from '../i18n/index.ts';
 import { displayLabel, sanitizeDisplayText } from '../utils/sanitize.ts';
 import { truncateString } from '../utils/truncate.ts';
 import type { Frame } from './frame.ts';
-import { cyan, green, label, magenta, yellow } from './colors.ts';
+import { cyan, dim, green, label, magenta, RESET, yellow } from './colors.ts';
 
 export type ActivityElement = 'tools' | 'skills' | 'mcp' | 'agents' | 'todos';
 
@@ -133,6 +133,38 @@ function todosLine(f: Frame): string | null {
   const current = todos.find((todo) => todo.status === 'in_progress');
   if (current) return `${yellow('▸')} ${truncateString(sanitizeDisplayText(current.content), 50)} ${progress}`;
   return completed === todos.length ? `${green('✓')} ${t('status.allTodosComplete')} ${progress}` : null;
+}
+
+const BOLD = '\x1b[1m';
+
+/**
+ * The OMP-style TODO tree, one string per line:
+ *   TODO
+ *   ├─ Tasks · 1/3
+ *   │  ├─ ☑ finished item
+ *   │  └─ ☐ pending item
+ * Drawn instead of the single `▸ … (n/m)` line when `display.todoTree` is on.
+ */
+export function todoTreeLines(f: Frame): string[] {
+  const todos = f.transcript.todos;
+  if (!todos || todos.length === 0) return [];
+  const colors = f.config?.colors;
+  const total = todos.length;
+  const completed = todos.filter((todo) => todo.status === 'completed').length;
+  const rows = [
+    `${BOLD}${label('TODO', colors)}${RESET}`,
+    `${label('├─', colors)} ${BOLD}Tasks${RESET} ${label('·', colors)} ${completed}/${total}`,
+  ];
+  todos.forEach((todo, index) => {
+    const branch = index === total - 1 ? '└─' : '├─';
+    let mark = dim('☐');
+    if (todo.status === 'completed') mark = green('☑');
+    else if (todo.status === 'in_progress') mark = yellow('⏺');
+    const text = truncateString(sanitizeDisplayText(todo.content), 64);
+    const body = todo.status === 'completed' ? dim(text) : text;
+    rows.push(`${label('│ ', colors)} ${branch} ${mark} ${body}`);
+  });
+  return rows;
 }
 
 export function activityLine(f: Frame, element: ActivityElement): string | null {

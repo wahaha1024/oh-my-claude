@@ -13,8 +13,12 @@ All notable changes to Claude HUD will be documented in this file.
 - `ui-themes` tool call cards: each call draws OMP-style as a rounded card — a status glyph (`✓`/`▶`/`✗`/`⊘`), the command syntax-coloured in the theme palette, right-aligned tags (`+err`, `exit N`, the wall time), a `├─ Output ─┤` divider with dim output and red `stderr`, a `⇣ N more · showing X of Y (Ctrl+O: Expand)` fold, and a `╰─ elapsed X · Timeout: Y ─╯` footer. `Write` shows a green `ADDITION` block; `Edit`/`MultiEdit` show red `DELETION` and green `ADDITION` `-`/`+` diffs; `TodoWrite` shows a `☐`/`⏺`/`✔` checklist. An inline `node -e` / `python -c` script is tinted as code. Colours follow the active theme.
 
 ### Changed
+- `ui-themes` tool cards keep their card after the call finishes (using the recorded tool response when the live render has no output yet), so a completed Bash call no longer falls back to Claude's plain `● Bash(...)` row; a thinking-led group and a failed call both render as a card with the right glyph, output and `Wall` time.
+- New `display.todoTree` HUD option: draw the OMP-style TODO tree (a `TODO` header, the `Tasks · done/total` group line, then one `├─ ☑/⏺/☐` row per task) instead of the single `▸ … (n/m)` progress line. Off by default.
 - `ui-themes` follows the light/dark setting on session start: dark → `claude-warm`, light → `claude-qingci`. A hand-picked theme name is left untouched.
 - With `theme: auto` the boxes read Orca's own light/dark setting (its profile-state DB), and `/theme` or `/config` switches re-apply the palette mid-session, without a restart.
+- `ui-themes` tool cards now refresh a running `elapsed` footer, show measured `Wall` time after completion, wrap long commands and expanded output to the terminal width, and preserve native rendering for narrow terminals or result structures the card does not model.
+- `dividers` no longer repeats Claude Code's turn duration or shows a pseudo per-step duration; its footer keeps the timestamp, token/cache counts and output rate.
 - Dark theme now defaults to the `claude-warm` palette (terracotta/charcoal) and draws no per-field background. The OMP obsidian palette stays available with `OH_MY_CLAUDE_THEME=obsidian`; the light macaron status line with `OH_MY_CLAUDE_THEME=light`.
 - Status line colours follow the active per-field palette instead of hard-coded light-catppuccin values, so dark themes no longer leak light hues (e.g. the model and context colours).
 

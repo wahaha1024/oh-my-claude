@@ -3,7 +3,6 @@ import type { Register } from 'claude-code'
 // Live state for the turn being drawn. A reload resets it; the next turn refills it.
 let inTurn = false
 let thinkingChars = 0
-let steps = 0
 
 // Macaron, low-saturation accents: lavender for thinking, soft orange for the final answer.
 const THINK_ACCENT = '#b9a6dc'
@@ -19,13 +18,6 @@ function formatClock(ms: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
-function formatDuration(ms: number): string {
-  const total = Math.max(0, Math.round(ms / 1000))
-  const m = Math.floor(total / 60)
-  const s = total % 60
-  return m > 0 ? `${m}m${s}s` : `${s}s`
-}
-
 function formatTokens(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
@@ -37,13 +29,11 @@ export const register: Register = on => {
     if (e.agentId === undefined) {
       inTurn = true
       thinkingChars = 0
-      steps = 0
     }
     return next(e)
   })
 
   on('turn.step', async function* ($, e, next) {
-    if (e.agentId === undefined) steps += 1
     for await (const chunk of next(e)) {
       if (chunk.kind === 'thinking' && e.agentId === undefined) thinkingChars += chunk.text.length
       yield chunk
@@ -60,15 +50,12 @@ export const register: Register = on => {
     const cache = usage.cache_read_input_tokens + usage.cache_creation_input_tokens
     const seconds = Math.max(0.001, e.durationMs / 1000)
     const rate = usage.output_tokens / seconds
-    const stepMs = steps > 0 ? e.durationMs / steps : e.durationMs
     const line = [
       '◕‿◕',
       formatClock(await $.clock.now()),
-      `Δ ${formatDuration(e.durationMs)}`,
       `↑${formatTokens(usage.input_tokens)}`,
       `↓${formatTokens(usage.output_tokens)}`,
       `⛁${formatTokens(cache)}`,
-      `◷ ${formatDuration(stepMs)}`,
       `⚡${rate.toFixed(1)}/s`,
     ].join(' · ')
 

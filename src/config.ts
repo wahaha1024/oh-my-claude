@@ -167,6 +167,8 @@ export interface HudConfig {
     skillsMaxVisible: number;
     showAgents: boolean;
     showTodos: boolean;
+    // Draw the OMP-style TODO tree (header + one row per task) instead of a single progress line.
+    todoTree: boolean;
     showSessionName: boolean;
     showAuth: boolean;
     showAuthUser: boolean;
@@ -292,6 +294,7 @@ export const DEFAULT_CONFIG: HudConfig = {
     skillsMaxVisible: 4,
     showAgents: true,
     showTodos: true,
+    todoTree: false,
     showSessionName: true,
     showAuth: false,
     showAuthUser: false,

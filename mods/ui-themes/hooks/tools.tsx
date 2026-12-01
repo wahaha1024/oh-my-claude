@@ -3,7 +3,7 @@
 // ToolUse row inside an inline context, so the tree stays Text-only (a Box there is refused:
 // "Box inside an inline element"); every border is therefore a box-drawing character.
 // Colours come from the active theme (MD.*); red/green are kept for error and diff meaning.
-import type { BoxProps, ElementConstructor, RenderNode, TextProps } from 'claude-code'
+import type { BoxProps, ElementConstructor, RenderElement, RenderNode, TextProps } from 'claude-code'
 import { MD } from './markdown'
 
 export type El = RenderNode
@@ -16,11 +16,18 @@ type Color = string | undefined
 /** A run of text with an optional colour, the unit of syntax highlighting. */
 type Tok = { t: string; c?: Color }
 
-/** Wall time of a finished call, keyed by tool_use_id; filled by tool.call. */
-const ELAPSED = new Map<string, number>()
+export const MIN_TOOL_COLUMNS = 14
 
-export function recordElapsed(id: string, ms: number) {
-  ELAPSED.set(id, ms)
+/** Preserve native rendering for results with structure the card does not represent. */
+export function ownsResult(tool: string, output: unknown): boolean {
+  if (typeof output === 'string') return true
+  if (!output || typeof output !== 'object') return false
+  if (tool === 'Write' || tool === 'Edit' || tool === 'MultiEdit' || tool === 'TodoWrite') return true
+  if (tool !== 'Bash') return false
+  const o = obj(output)
+  return (typeof o.stdout === 'string' || typeof o.stderr === 'string') &&
+    Object.keys(o).every(k => k === 'stdout' || k === 'stderr' ||
+      ((k === 'interrupted' || k === 'isImage' || k === 'noOutputExpected') && !o[k]))
 }
 
 function str(v: unknown): string {
@@ -72,7 +79,7 @@ function wrapToks(toks: Tok[], width: number): Tok[][] {
   let cur: Tok[] = []
   let curW = 0
   for (const tk of toks) {
-    for (const ch of Array.from(tk.t)) {
+    for (const ch of tk.t) {
       const w = cellWidth(ch)
       if (curW + w > cap && cur.length > 0) {
         lines.push(cur)
@@ -111,7 +118,7 @@ function padTo(s: string, width: number): string {
 /** `─ label ─────` filled to `width` cells; empty label is a plain rule. */
 function ruleMid(label: string, width: number): string {
   const head = label ? `─ ${label} ` : ''
-  return head + '─'.repeat(Math.max(0, width - cellWidth(head)))
+  return trunc(head, width) + '─'.repeat(Math.max(0, width - cellWidth(head)))
 }
 
 /* ------------------------------------------------------------------ *
@@ -211,10 +218,9 @@ type BodyRow =
 
 /** Split text into coloured lines; a colour per line is optional (stderr, diffs). */
 function textRows(text: string, c?: Color, dim = false): BodyRow[] {
-  return text
+  return text.replace(/\r\n/g, '\n').replace(/\n$/, '')
     .split('\n')
-    .filter(line => line.length > 0)
-    .map(line => ({ kind: 'line' as const, toks: c ? [{ t: line, c }] : [{ t: line }], dim }))
+    .map(line => ({ kind: 'line' as const, toks: [{ t: line.replace(/\t/g, '    '), c }], dim }))
 }
 
 /** Diff between two strings, drawn as DELETION (red) then ADDITION (green) blocks. */
@@ -327,10 +333,11 @@ export type CallInfo = {
   isRunning?: boolean
   isErrored?: boolean
   isInterrupted?: boolean
+  elapsedMs?: number
+  wallMs?: number
 }
 
-/** Narrowest readable card, widest card, and the collapsed body height. */
-const CARD_MIN = 46
+/** Widest card and collapsed body height. */
 const CARD_MAX = 118
 const CARD_FOLD = 10
 
@@ -346,7 +353,7 @@ function contentRow(
   const avail = inner - (tag ? tagW + 1 : 0)
   let body = toks
   if (tokensWidth(body) > avail) {
-    body = [{ t: trunc(body.map(x => x.t).join(''), Math.max(0, avail)) }]
+    body = [{ t: trunc(body.map(x => x.t).join(''), avail), c: body[0]?.c }]
   }
   const bodyW = tokensWidth(body)
   const pad = tag ? Math.max(1, inner - bodyW - tagW) : Math.max(0, inner - bodyW)
@@ -372,29 +379,27 @@ function sepRow(Text: ElementConstructor<TextProps>, total: number, label: strin
  * The whole rounded card for one call, as a sequence of Text nodes with "\n" between.
  * Text-only: safe inside the inline ToolUse context and reused verbatim by ToolGroup.
  */
-function renderCard(t: Table, call: CallInfo, columns: number, isExpanded: boolean, bg?: string): El {
+function renderCard(t: Table, call: CallInfo, columns: number, isExpanded: boolean, bg?: string): RenderElement {
   const { Text } = t
-  const total = Math.max(CARD_MIN, Math.min(columns - 2, CARD_MAX))
+  const total = Math.min(columns - 2, CARD_MAX)
   const inner = total - 4
   const heads = headLines(call.tool, call.input)
   const title = heads.length ? heads : [call.tool]
   const lang = call.tool === 'Bash' ? scriptLang(title) : null
-  const body = bodyRows(call.tool, call.input, call.output)
+  const body = !call.isRunning && ownsResult(call.tool, call.output) ? bodyRows(call.tool, call.input, call.output) : []
   const shown = isExpanded ? body : body.slice(0, CARD_FOLD)
   const hidden = isExpanded ? 0 : Math.max(0, body.length - shown.length)
-  const ms = call.isRunning ? null : (ELAPSED.get(call.toolId) ?? null)
   const timeout = obj(call.input).timeout
-  const timeoutMs = typeof timeout === 'number' ? timeout : null
+  const timeoutMs = call.tool === 'Bash' && typeof timeout === 'number' && timeout > 0 ? timeout : null
 
   const mark = call.isRunning ? '▶' : call.isInterrupted ? '⊘' : call.isErrored ? '✗' : '✓'
   const markColor = call.isErrored ? 'red' : call.isInterrupted ? 'yellow' : call.isRunning ? MD.heading : 'green'
 
   const tags: string[] = []
   if (call.isErrored) tags.push('+err')
-  const code = exitCodeOf(call.output)
+  const code = call.isErrored ? exitCodeOf(call.output) : null
   if (code !== null) tags.push(`exit ${code}`)
   if (call.isInterrupted) tags.push('⨯ interrupted')
-  if (ms !== null) tags.push(fmtMs(ms))
 
   const nodes: El[] = []
   nodes.push(<Text color={MD.rule} backgroundColor={bg}>{`╭${'─'.repeat(total - 2)}╮`}</Text>)
@@ -414,17 +419,15 @@ function renderCard(t: Table, call: CallInfo, columns: number, isExpanded: boole
     } else {
       nodes.push(contentRow(Text, inner, toks, [], { border: MD.rule, bg }))
       if (tag) {
-        nodes.push(
-          <Text backgroundColor={bg}>
-            <Text color={MD.rule} backgroundColor={bg}>│ </Text>
-            <Text color={MD.rule} backgroundColor={bg}>{' '.repeat(Math.max(0, inner - tagW)) + tag + ' │'}</Text>
-          </Text>,
-        )
+        for (const row of wrapToks([{ t: tag }], inner)) {
+          const right = [{ t: ' '.repeat(inner - tokensWidth(row)) }, ...row]
+          nodes.push(contentRow(Text, inner, right, [], { border: MD.rule, bg }))
+        }
       }
     }
   })
 
-  if (shown.length && shown[0].kind !== 'sep') {
+  if (shown[0] && shown[0].kind !== 'sep') {
     nodes.push(sepRow(Text, total, 'Output', MD.rule, bg))
   }
   for (const r of shown) {
@@ -432,19 +435,8 @@ function renderCard(t: Table, call: CallInfo, columns: number, isExpanded: boole
       nodes.push(sepRow(Text, total, r.label, r.c ?? MD.quote, bg))
       continue
     }
-    const plain = r.toks.map(x => x.t).join('')
-    if (r.toks.some(x => x.c)) {
-      nodes.push(contentRow(Text, inner, r.toks, [], { border: MD.rule, bg }))
-    } else {
-      const line = trunc(plain, inner)
-      nodes.push(
-        <Text backgroundColor={bg}>
-          <Text color={MD.rule} backgroundColor={bg}>│ </Text>
-          <Text dimColor={r.dim !== false} backgroundColor={bg}>{padTo(line, inner)}</Text>
-          <Text color={MD.rule} backgroundColor={bg}> │</Text>
-        </Text>,
-      )
-    }
+    const rows = isExpanded ? wrapToks(r.toks, inner) : [r.toks]
+    for (const toks of rows) nodes.push(contentRow(Text, inner, toks, [], { dim: r.dim, border: MD.rule, bg }))
   }
   if (hidden > 0) {
     const hint = trunc(`⇣ ${hidden} more · showing ${shown.length} of ${body.length} (Ctrl+O: Expand)`, inner)
@@ -457,8 +449,16 @@ function renderCard(t: Table, call: CallInfo, columns: number, isExpanded: boole
     )
   }
 
-  const foot = ms === null ? '' : `elapsed ${fmtMs(ms)}${timeoutMs ? ` · Timeout: ${timeoutMs / 1000}s` : ''}`
-  nodes.push(<Text color={MD.rule} backgroundColor={bg}>{foot ? `╰${ruleMid(foot, total - 2)}╯` : `╰${'─'.repeat(total - 2)}╯`}</Text>)
+  const foot = [
+    call.isRunning ? (call.elapsedMs === undefined ? 'Running' : `elapsed ${fmtMs(call.elapsedMs)}`)
+      : call.wallMs === undefined ? '' : `Wall: ${fmtMs(call.wallMs)}`,
+    timeoutMs === null ? '' : `Timeout: ${timeoutMs / 1000}s`,
+  ].filter(Boolean).join(' · ')
+  const footerFits = !foot || cellWidth(foot) + 3 <= total - 2
+  if (!footerFits) {
+    for (const row of wrapToks([{ t: foot }], inner)) nodes.push(contentRow(Text, inner, row, [], { dim: true, border: MD.rule, bg }))
+  }
+  nodes.push(<Text color={MD.rule} backgroundColor={bg}>{`╰${ruleMid(footerFits ? foot : '', total - 2)}╯`}</Text>)
 
   const out: El[] = []
   nodes.forEach((n, i) => {
@@ -468,26 +468,14 @@ function renderCard(t: Table, call: CallInfo, columns: number, isExpanded: boole
   return <Text backgroundColor={bg}>{out}</Text>
 }
 
-export type ToolRowProps = {
-  tool: string
-  input: unknown
-  output: unknown
-  toolId: string
-  isRunning: boolean
-  isErrored: boolean
-  isInterrupted?: boolean
-  isExpanded?: boolean
-}
+export type ToolRowProps = CallInfo & { isExpanded?: boolean }
 
-export function ToolRow(t: Table, p: ToolRowProps, columns: number, bg?: string): El {
+export function ToolRow(t: Table, p: ToolRowProps, columns: number, bg?: string): RenderElement {
   return renderCard(t, p, columns, Boolean(p.isExpanded), bg)
 }
 
-export function ToolCard(t: Table, call: CallInfo, columns: number, isExpanded: boolean, bg?: string): El {
-  return renderCard(t, call, columns, isExpanded, bg)
-}
 
-export function ToolGroupCard(t: Table, calls: CallInfo[], columns: number, isExpanded: boolean, bg?: string): El {
+export function ToolGroupCard(t: Table, calls: CallInfo[], columns: number, isExpanded: boolean, bg?: string): RenderElement {
   const { Box } = t
   return (
     <Box flexDirection="column">

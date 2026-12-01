@@ -75,6 +75,7 @@ export const DESCRIPTIONS: Record<string, string> = {
   "display.skillsMaxVisible": "Maximum skill names shown on the skills line before `+N more`. `0` means unlimited",
   "display.showAgents": "Show agents activity line",
   "display.showTodos": "Show todos progress line",
+  "display.todoTree": "Draw the OMP-style TODO tree (a `TODO` header, the `Tasks · done/total` group and one row per task) instead of the single progress line",
   "display.showSessionName": "Show the session name: the `/rename` name, or the title Claude Code generated",
   "display.showSessionTokens": "Show the session's cumulative token totals, e.g. `Tokens 262k (in: 6k, out: 2k, cache: 254k)`",
   "display.showAuth": "Show the auth method (subscription plan) of the current login as its own segment at the end of the first line, e.g. `Claude Max 20x`. Derived from the `oauthAccount` block in `~/.claude.json` (or `$CLAUDE_CONFIG_DIR/.claude.json` when the config directory is overridden); shows `API Key` when there is no OAuth login but `ANTHROPIC_API_KEY` is set",

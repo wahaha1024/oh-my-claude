@@ -1,7 +1,7 @@
 import { DEFAULT_PROJECT_LINE_ORDER } from '../config.ts';
 import { t } from '../i18n/index.ts';
 import type { Frame } from './frame.ts';
-import { activityLine, type ActivityElement } from './activity.ts';
+import { activityLine, todoTreeLines, type ActivityElement } from './activity.ts';
 import { separatorLine, visibleWidth } from './ansi.ts';
 import { contextBarAndValue, tokenBreakdown } from './context.ts';
 import { cacheHitRateLine, promptCacheLine, sessionTimeLine } from './lines.ts';
@@ -52,11 +52,13 @@ function sessionLine(f: Frame): string {
 /** The compact layout: one session line, then the activity lines. */
 export function compactLines(f: Frame): string[] {
   const header = sessionLine(f);
-  const activity = ACTIVITY.map((element) => activityLine(f, element)).filter((line): line is string => !!line);
+  const todoTree = f.config?.display?.todoTree === true && (f.transcript.todos?.length ?? 0) > 0;
+  const activity = ACTIVITY.filter((element) => !(todoTree && element === 'todos'))
+    .map((element) => activityLine(f, element)).filter((line): line is string => !!line);
   const lines = [header];
   if (f.config?.showSeparators && activity.length > 0) {
     const widest = Math.max(visibleWidth(header), 20);
     lines.push(separatorLine(f.width ? Math.min(widest, f.width) : widest));
   }
-  return [...lines, ...activity];
+  return [...lines, ...activity, ...(todoTree ? todoTreeLines(f) : [])];
 }
