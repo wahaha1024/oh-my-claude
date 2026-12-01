@@ -19,15 +19,16 @@ type Tok = { t: string; c?: Color }
 export const MIN_TOOL_COLUMNS = 14
 
 /** Preserve native rendering for results with structure the card does not represent. */
-export function ownsResult(tool: string, output: unknown): boolean {
-  if (typeof output === 'string') return true
-  if (!output || typeof output !== 'object') return false
-  if (tool === 'Write' || tool === 'Edit' || tool === 'MultiEdit' || tool === 'TodoWrite') return true
-  if (tool !== 'Bash') return false
+export function ownsResult(tool: unknown, output: unknown): boolean {
+  const name = typeof tool === 'string'
+    ? tool
+    : tool && typeof tool === 'object'
+      ? String((tool as Record<string, unknown>).name ?? (tool as Record<string, unknown>).toolName ?? '')
+      : ''
+  if (name === 'Write' || name === 'Edit' || name === 'MultiEdit' || name === 'TodoWrite') return true
   const o = obj(output)
-  return (typeof o.stdout === 'string' || typeof o.stderr === 'string') &&
-    Object.keys(o).every(k => k === 'stdout' || k === 'stderr' ||
-      ((k === 'interrupted' || k === 'isImage' || k === 'noOutputExpected') && !o[k]))
+  if (name === 'Bash' || typeof o.stdout === 'string' || typeof o.stderr === 'string') return true
+  return typeof output === 'string'
 }
 
 function str(v: unknown): string {
