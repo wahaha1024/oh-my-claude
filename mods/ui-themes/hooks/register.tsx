@@ -1,6 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { MD, renderMarkdown } from './markdown'
+import { ToolRow, recordElapsed } from './tools'
 
 // Themes live in ~/.claude/ui-themes/<name>.json and the active name in ~/.claude/ui-themes/active.
 // The HUD status line reads the same files (src/render/omp-palette.ts), so /ui-theme switches the
@@ -44,12 +45,53 @@ async function configDir($: EngineInterface) {
 }
 
 // Light mode should get light message boxes: read the person's Claude theme setting.
+// `auto` is resolved at runtime by Claude Code and never written to disk, so fall back to
+// the host app's own setting when we can see it: Orca keeps light/dark in its profile-state
+// DB, and its terminal theme follows that setting by default.
+// Hooks modules cannot import node:sqlite, so the read goes through one short node child.
+const READ_ORCA_THEME = [
+  "const{DatabaseSync}=require('node:sqlite')",
+  'const c=new DatabaseSync(process.argv[1],{readOnly:true})',
+  'const r=c.prepare("select payload from profile_state_documents where domain=\'settings\'").get()',
+  'c.close()',
+  'if(!r)process.exit(3)',
+  'const t=JSON.parse(r.payload).theme',
+  'if(!t)process.exit(4)',
+  'process.stdout.write(String(t))',
+].join(';')
+
+async function orcaThemeLight($: EngineInterface): Promise<boolean | null> {
+  try {
+    const data = await $.env.get('ORCA_USER_DATA_PATH')
+    if (!data) return null
+    for (const p of await $.fs.list(`${data}/profiles`)) {
+      const db = `${data}/profiles/${p.name}/profile-state.db`
+      if (!(await $.fs.exists(db))) continue
+      const r = await $.process.run(['node', '-e', READ_ORCA_THEME, db], { timeoutMs: 5000 })
+      if (r.exitCode !== 0) continue
+      const theme = r.stdout.trim().toLowerCase()
+      if (theme) return theme.includes('light')
+    }
+    return null
+  } catch (err) {
+    void err // no Orca, no node on PATH, or a locked DB: caller keeps its own default
+    return null
+  }
+}
+
 async function wantsLight($: EngineInterface): Promise<boolean> {
   try {
     const d = await configDir($)
     if (!d) return false
     const s = JSON.parse(await $.fs.read(`${d}/settings.json`)) as { theme?: unknown }
-    return typeof s.theme === 'string' && s.theme.toLowerCase().includes('light')
+    const theme = typeof s.theme === 'string' ? s.theme.toLowerCase() : ''
+    if (theme.includes('light')) return true
+    if (theme.includes('dark')) return false
+    if (theme === 'auto' || theme === '') {
+      const host = await orcaThemeLight($)
+      if (host !== null) return host
+    }
+    return false
   } catch (err) {
     void err // unreadable/invalid settings: assume dark, keep claude-warm
     return false
@@ -105,18 +147,22 @@ async function applyTheme($: EngineInterface, name: string) {
 
 const PICKER = 'ui-theme-picker'
 
+// Follows the light/dark setting: any theme outside AUTO_THEMES is the person's own choice.
+async function applyAutoTheme($: EngineInterface) {
+  const active = await load($)
+  if (!AUTO_THEMES[active]) return
+  const target = (await wantsLight($)) ? 'claude-qingci' : 'claude-warm'
+  if (target === active) return
+  await load($, target)
+  await $.fs.write(`${await themesDir($)}/active`, target + '\n')
+  $.ui.invalidate('ui.render')
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     try {
       await seed($)
-      const active = await load($)
-      if (AUTO_THEMES[active]) {
-        const target = (await wantsLight($)) ? 'claude-qingci' : 'claude-warm'
-        if (target !== active) {
-          await load($, target)
-          await $.fs.write(`${await themesDir($)}/active`, target + '\n')
-        }
-      }
+      await applyAutoTheme($)
     } catch (err) {
       void err // best-effort: keep the built-in theme if files are missing
     }
@@ -127,6 +173,17 @@ export const register: Register = on => {
       argumentHint: '[name | next | list]',
     })
     return next(e)
+  })
+
+  // /theme and /config switch the setting mid-session; the boxes follow without a restart.
+  on('config.set', { key: 'theme' }, async ($, e, next) => {
+    const res = await next(e)
+    try {
+      await applyAutoTheme($)
+    } catch (err) {
+      void err // best-effort: never block the setting on a theme switch
+    }
+    return res
   })
 
   on('command.run', { command: 'ui-theme' }, async ($, e) => {
@@ -212,5 +269,44 @@ export const register: Register = on => {
         {renderMarkdown(e.props.text, t)}
       </Box>
     )
+  })
+
+  // Tool calls: one OMP-style card each (❯ head, indented output, +N lines fold).
+  // The wall time is measured around the real run, so the card can show it.
+  on('tool.call', async (_$, e, next) => {
+    const t0 = Date.now()
+    const res = await next(e)
+    try {
+      recordElapsed(e.tool_use_id, Date.now() - t0)
+    } catch (err) {
+      void err // timing is a nicety; a missing entry just hides the duration
+    }
+    return res
+  })
+
+  on('ui.render', { component: 'ToolUse' }, ($, e) => {
+    const { Box, Text } = $.ui.resolve(e)
+    const p = e.props
+    return ToolRow(
+      { Box, Text },
+      {
+        tool: p.tool,
+        input: p.input,
+        output: p.output,
+        toolId: p.tool_use_id,
+        isRunning: p.isRunning,
+        isErrored: p.isErrored,
+        isInterrupted: p.isInterrupted,
+        isExpanded: p.isExpanded,
+      },
+    )
+  })
+
+  // The card above already carries the output; keep the row from drawing it twice.
+  // A failed call falls through to the engine so its error detail stays visible.
+  on('ui.render', { component: 'ToolResult' }, ($, e, next) => {
+    if (e.props.isErrored) return next(e)
+    const { Text } = $.ui.resolve(e)
+    return <Text></Text>
   })
 }

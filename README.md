@@ -46,6 +46,15 @@ node scripts/setup-defaults.mjs
 
 The installer also sets `viewMode: "verbose"` and `showThinkingSummaries: true` when they are unset, so thinking is shown expanded.
 
+### Terminal font
+
+`setup-defaults.mjs` also runs `scripts/setup-font.mjs`, which installs [Maple Mono NF CN](https://github.com/subframe7536/maple-font) (user scope, ~160 MB download on first run) and points local terminals at it:
+
+- Windows: registers the core TTFs under `%LOCALAPPDATA%\Microsoft\Windows\Fonts`, sets the Windows Terminal default `profiles.defaults.font.face`, and writes `terminalFontFamily` into every Orca `profile-state.db` (restart Orca to apply).
+- Linux/macOS: copies the TTFs into `~/.local/share/fonts/maple-nf-cn/` (or `~/Library/Fonts`) and runs `fc-cache`.
+
+Opt out with `OMC_SKIP_FONT=1`; override the family with `OMC_FONT_FAMILY`, keep every weight (default installs only Regular/Bold/Italic/BoldItalic — Windows GDI splits the rest into separate families that clutter the font picker) with `OMC_FONT_WEIGHTS=all`, the archive with `MAPLE_FONT_URL`, or run `node scripts/setup-font.mjs --check` / `--zip <path>` standalone.
+
 Or inside Claude Code:
 
 ```
@@ -138,13 +147,17 @@ This writes `~/.claude/scripts/omc.mjs` and `~/.claude/commands/omc.md`, and tak
 
 ### Optional message-box themes
 
-`ui-themes` (in `mods/ui-themes/`) pads the prompt and reply boxes and recolours reply markdown. It follows Claude Code's light/dark setting on session start: dark gets `claude-warm` (terracotta on charcoal), light gets `claude-qingci` (Qingci celadon, colours from [inkstone](https://github.com/Konata9/inkstone)). `claude-warm-light` (warm paper) stays installed and selectable. `/ui-theme <name>` switches themes, `/ui-theme list` lists them, and any hand-picked name is left alone by the automatic switch.
+`ui-themes` (in `mods/ui-themes/`) pads the prompt and reply boxes and recolours reply markdown. It follows Claude Code's light/dark setting on session start: dark gets `claude-warm` (terracotta on charcoal), light gets `claude-qingci` (Qingci celadon, colours from [inkstone](https://github.com/Konata9/inkstone)). `claude-warm-light` (warm paper) stays installed and selectable. `/ui-theme <name>` switches themes, `/ui-theme list` lists them, and any hand-picked name is left alone by the automatic switch. With `theme: auto` Claude Code resolves light/dark at runtime and never writes it where the plugin can read it, so the switch asks Orca instead (the `theme` in its `profile-state.db`); a `/theme` or `/config` change re-applies the palette immediately.
 
 ```
 /plugin install ui-themes@oh-my-claude
 ```
 
 Theme files live in `~/.claude/ui-themes/` and the active name in `~/.claude/ui-themes/active`; the status line reads the same files, so one switch recolours the boxes, the markdown and the HUD together.
+
+### Tool call cards
+
+The same mod draws every tool call the OMP way: an `❯` command head with its wall time, a dim `│` gutter for the output, and a `… +N lines (ctrl+o to expand)` fold. A failed call keeps `✗` and its error text (`⊘` marks an interrupted one). Colours come from the active theme, so the call rows use the same palette as the boxes. Claude Code draws a tool row inside an inline context, so the row is text only, with no border box; `ctrl+o` shows the whole transcript.
 
 ## Scope
 

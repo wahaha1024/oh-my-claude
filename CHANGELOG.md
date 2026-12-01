@@ -5,12 +5,15 @@ All notable changes to Claude HUD will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- `scripts/setup-font.mjs`: installs Maple Mono NF CN (user scope) and points Windows Terminal and Orca at it; run automatically by `setup-defaults.mjs` (opt out with `OMC_SKIP_FONT=1`).
 - Bundled skills: `answer-me-with-html` (one-page visual HTML explainers) and `chrome-devtools` (Chrome DevTools MCP browser automation and performance profiling).
 - New optional `ui-themes` mod: padded prompt/reply boxes, themed reply markdown and `/ui-theme` to switch themes. The HUD reads the same `~/.claude/ui-themes` files, so one switch recolours the boxes, the markdown and the status line together.
 - `ui-themes` light palette: `claude-qingci` (Qingci celadon, colours from [inkstone](https://github.com/Konata9/inkstone)) is the light default; `claude-warm-light` stays as an optional warm-paper theme.
+- `ui-themes` tool call cards: each call draws OMP-style as `❯ command` with its wall time, a dim `│` gutter for the output and a `… +N lines (ctrl+o to expand)` fold; a failed call keeps `✗` and its error text, an interrupted one `⊘`. Colours follow the active theme.
 
 ### Changed
 - `ui-themes` follows the light/dark setting on session start: dark → `claude-warm`, light → `claude-qingci`. A hand-picked theme name is left untouched.
+- With `theme: auto` the boxes read Orca's own light/dark setting (its profile-state DB), and `/theme` or `/config` switches re-apply the palette mid-session, without a restart.
 - Dark theme now defaults to the `claude-warm` palette (terracotta/charcoal) and draws no per-field background. The OMP obsidian palette stays available with `OH_MY_CLAUDE_THEME=obsidian`; the light macaron status line with `OH_MY_CLAUDE_THEME=light`.
 - Status line colours follow the active per-field palette instead of hard-coded light-catppuccin values, so dark themes no longer leak light hues (e.g. the model and context colours).
 
