@@ -12,6 +12,7 @@ type Theme = {
   name: string
   prompt: { bg: string }
   reply: { bg: string }
+  card?: { bg: string }
   markdown: Partial<typeof MD>
 }
 
@@ -19,6 +20,7 @@ const theme: Theme = {
   name: 'claude-warm',
   prompt: { bg: '#4a2a1c' },
   reply: { bg: '#1a1a1a' },
+  card: { bg: '#2b2536' },
   markdown: {},
 }
 
@@ -300,7 +302,7 @@ export const register: Register = on => {
         isExpanded: p.isExpanded,
       },
       e.viewport.columns,
-      theme.prompt.bg,
+      theme.card?.bg ?? theme.prompt.bg,
     )
   })
 
@@ -335,6 +337,6 @@ export const register: Register = on => {
       isErrored: c.isErrored,
       isInterrupted: c.isInterrupted,
     }))
-    return ToolGroupCard({ Box, Text }, calls, e.viewport.columns, Boolean(p.isExpanded), theme.prompt.bg)
+    return ToolGroupCard({ Box, Text }, calls, e.viewport.columns, Boolean(p.isExpanded), theme.card?.bg ?? theme.prompt.bg)
   })
 }

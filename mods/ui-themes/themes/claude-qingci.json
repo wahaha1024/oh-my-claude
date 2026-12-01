@@ -7,6 +7,9 @@
   "reply": {
     "bg": "#e8f0ec"
   },
+  "card": {
+    "bg": "#eceaf6"
+  },
   "markdown": {
     "code": "#1a6840",
     "bold": "#813c85",

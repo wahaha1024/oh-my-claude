@@ -4,6 +4,9 @@
   "prompt": {
     "bg": "#4a2a1c"
   },
+  "card": {
+    "bg": "#2b2536"
+  },
   "reply": {
     "bg": "#1a1a1a"
   },
