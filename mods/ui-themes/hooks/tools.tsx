@@ -393,8 +393,9 @@ function renderCard(t: Table, call: CallInfo, columns: number, isExpanded: boole
   const timeout = obj(call.input).timeout
   const timeoutMs = call.tool === 'Bash' && typeof timeout === 'number' && timeout > 0 ? timeout : null
 
-  const mark = call.isRunning ? '▶' : call.isInterrupted ? '⊘' : call.isErrored ? '✗' : '✓'
-  const markColor = call.isErrored ? 'red' : call.isInterrupted ? 'yellow' : call.isRunning ? MD.heading : 'green'
+  const isBash = call.tool === 'Bash'
+  const mark = isBash ? '$ ' : call.isRunning ? '▶' : call.isInterrupted ? '⊘' : call.isErrored ? '✗' : '✓'
+  const markColor = isBash ? MD.heading : call.isErrored ? 'red' : call.isInterrupted ? 'yellow' : call.isRunning ? MD.heading : 'green'
 
   const tags: string[] = []
   if (call.isErrored) tags.push('+err')
