@@ -23,6 +23,9 @@ const theme: Theme = {
   card: { bg: '#2b2536' },
   markdown: {},
 }
+// Fallback for themes that omit fields; load() starts every switch from this so a
+// partial theme cannot inherit colours from the theme it replaces.
+const defaultTheme: Theme = { name: 'claude-warm', prompt: { bg: '#4a2a1c' }, reply: { bg: '#1a1a1a' }, card: { bg: '#2b2536' }, markdown: {} }
 const defaultMarkdown = { ...MD }
 
 let dir = ''
@@ -137,7 +140,7 @@ async function load($: EngineInterface, name?: string) {
       // A missing or invalid shipped palette must not block the user's theme.
     }
   }
-  Object.assign(theme, t, { card })
+  Object.assign(theme, defaultTheme, t, { name: active, card })
   Object.assign(MD, defaultMarkdown, t.markdown)
   return active
 }
@@ -303,6 +306,11 @@ export const register: Register = on => {
     )
   })
 
+  // Seed the running timer at call start; the first render can lag seconds behind.
+  on('classic.PreToolUse', (_$, e, next) => {
+    if (!started.has(e.tool_use_id)) started.set(e.tool_use_id, Date.now())
+    return next(e)
+  })
   // Observe completion without wrapping tool execution or disabling native background runs.
   on('classic.PostToolUse', (_$, e, next) => {
     finish(e.tool_use_id, e.duration_ms)

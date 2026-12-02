@@ -12,6 +12,12 @@ All notable changes to Claude HUD will be documented in this file.
 - `ui-themes` tool cards now wrap long command lines onto continuation rows (tags stay right-aligned on the last row) and paint a dedicated low-saturation macaron-lavender `card` background, distinct from the prompt box, so the card stands off the page as in OMP.
 - `ui-themes` tool call cards: each call draws OMP-style as a rounded card — a status glyph (`✓`/`▶`/`✗`/`⊘`), the command syntax-coloured in the theme palette, right-aligned tags (`+err`, `exit N`, the wall time), a `├─ Output ─┤` divider with dim output and red `stderr`, a `⇣ N more · showing X of Y (Ctrl+O: Expand)` fold, and a `╰─ elapsed X · Timeout: Y ─╯` footer. `Write` shows a green `ADDITION` block; `Edit`/`MultiEdit` show red `DELETION` and green `ADDITION` `-`/`+` diffs; `TodoWrite` shows a `☐`/`⏺`/`✔` checklist. An inline `node -e` / `python -c` script is tinted as code. Colours follow the active theme.
 
+### Fixed
+- HUD: the theme mode now follows the light/dark setting even when the palette comes from `ui-themes`, so light themes such as `claude-qingci` get their Powerline background blocks back (`IS_DARK` was forced true by the ui-themes branch).
+- HUD: `display.todoTree` respects `display.showTodos: false` — the tree no longer overrides the single-line toggle.
+- `ui-themes`: a running tool card counts `elapsed` from the actual call start (`classic.PreToolUse` seeds the timer), not from the first frame the card renders.
+- `ui-themes`: switching themes no longer leaks fields the new theme JSON omits (`prompt`/`reply`/`card` reset to defaults), and the theme name always follows the file name so `/ui-theme next` and the picker highlight stay correct.
+
 ### Changed
 - `ui-themes` tool cards keep their card after the call finishes (using the recorded tool response when the live render has no output yet), so a completed Bash call no longer falls back to Claude's plain `● Bash(...)` row; a thinking-led group and a failed call both render as a card with the right glyph, output and `Wall` time.
 - New `display.todoTree` HUD option: draw the OMP-style TODO tree (a `TODO` header, the `Tasks · done/total` group line, then one `├─ ☑/⏺/☐` row per task) instead of the single `▸ … (n/m)` progress line. Off by default.

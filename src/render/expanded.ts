@@ -178,7 +178,7 @@ function withPhase(f: Frame, line: string, when: boolean): string {
 /** The expanded layout: one row per element in elementOrder, merging adjacent mergeGroups members. */
 export function expandedLines(f: Frame): string[] {
   const order = elementOrder(f);
-  const todoTree = f.config?.display?.todoTree === true && (f.transcript.todos?.length ?? 0) > 0;
+  const todoTree = f.config?.display?.todoTree === true && f.config?.display?.showTodos !== false && (f.transcript.todos?.length ?? 0) > 0;
   const groups = new Map<HudElement, Set<HudElement>>();
   for (const group of f.config?.display?.mergeGroups ?? DEFAULT_MERGE_GROUPS) {
     const members = new Set(group);

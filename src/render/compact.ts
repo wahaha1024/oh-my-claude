@@ -52,7 +52,7 @@ function sessionLine(f: Frame): string {
 /** The compact layout: one session line, then the activity lines. */
 export function compactLines(f: Frame): string[] {
   const header = sessionLine(f);
-  const todoTree = f.config?.display?.todoTree === true && (f.transcript.todos?.length ?? 0) > 0;
+  const todoTree = f.config?.display?.todoTree === true && f.config?.display?.showTodos !== false && (f.transcript.todos?.length ?? 0) > 0;
   const activity = ACTIVITY.filter((element) => !(todoTree && element === 'todos'))
     .map((element) => activityLine(f, element)).filter((line): line is string => !!line);
   const lines = [header];
