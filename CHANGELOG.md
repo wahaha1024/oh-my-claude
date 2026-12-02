@@ -9,7 +9,7 @@ All notable changes to Claude HUD will be documented in this file.
 - Bundled skills: `answer-me-with-html` (one-page visual HTML explainers) and `chrome-devtools` (Chrome DevTools MCP browser automation and performance profiling).
 - New optional `ui-themes` mod: padded prompt/reply boxes, themed reply markdown and `/ui-theme` to switch themes. The HUD reads the same `~/.claude/ui-themes` files, so one switch recolours the boxes, the markdown and the status line together.
 - `ui-themes` light palette: `claude-qingci` (Qingci celadon, colours from [inkstone](https://github.com/Konata9/inkstone)) is the light default; `claude-warm-light` stays as an optional warm-paper theme.
-- `ui-themes` tool cards now wrap long command lines onto continuation rows (tags stay right-aligned on the last row) and paint a dedicated low-saturation macaron-lavender `card` background, distinct from the prompt box, so the card stands off the page as in OMP.
+- `ui-themes` tool cards now wrap long command lines onto continuation rows (tags stay right-aligned on the last row) and paint a dedicated `card` background, distinct from the prompt box, so the card stands off the page as in OMP.
 - `ui-themes` tool call cards: each call draws OMP-style as a rounded card — a status glyph (`✓`/`▶`/`✗`/`⊘`), the command syntax-coloured in the theme palette, right-aligned tags (`+err`, `exit N`, the wall time), a `├─ Output ─┤` divider with dim output and red `stderr`, a `⇣ N more · showing X of Y (Ctrl+O: Expand)` fold, and a `╰─ elapsed X · Timeout: Y ─╯` footer. `Write` shows a green `ADDITION` block; `Edit`/`MultiEdit` show red `DELETION` and green `ADDITION` `-`/`+` diffs; `TodoWrite` shows a `☐`/`⏺`/`✔` checklist. An inline `node -e` / `python -c` script is tinted as code. Colours follow the active theme.
 
 ### Fixed
@@ -19,6 +19,7 @@ All notable changes to Claude HUD will be documented in this file.
 - `ui-themes`: switching themes no longer leaks fields the new theme JSON omits (`prompt`/`reply`/`card` reset to defaults), and the theme name always follows the file name so `/ui-theme next` and the picker highlight stay correct.
 
 ### Changed
+- `ui-themes`: the `claude-qingci` tool card background is the light blue `#d8e1e8` (sampled from the status line segment), replacing the earlier macaron lavender, so the card reads as a cool blue sheet against the celadon page.
 - `ui-themes` tool cards keep their card after the call finishes (using the recorded tool response when the live render has no output yet), so a completed Bash call no longer falls back to Claude's plain `● Bash(...)` row; a thinking-led group and a failed call both render as a card with the right glyph, output and `Wall` time.
 - New `display.todoTree` HUD option: draw the OMP-style TODO tree (a `TODO` header, the `Tasks · done/total` group line, then one `├─ ☑/⏺/☐` row per task) instead of the single `▸ … (n/m)` progress line. Off by default.
 - `ui-themes` follows the light/dark setting on session start: dark → `claude-warm`, light → `claude-qingci`. A hand-picked theme name is left untouched.
