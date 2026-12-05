@@ -338,8 +338,7 @@ export type CallInfo = {
   wallMs?: number
 }
 
-/** Widest card and collapsed body height. */
-const CARD_MAX = 118
+/** Collapsed body height. */
 const CARD_FOLD = 10
 
 function contentRow(
@@ -382,7 +381,7 @@ function sepRow(Text: ElementConstructor<TextProps>, total: number, label: strin
  */
 function renderCard(t: Table, call: CallInfo, columns: number, isExpanded: boolean, bg?: string): RenderElement {
   const { Text } = t
-  const total = Math.min(columns - 2, CARD_MAX)
+  const total = Math.max(10, columns - 2)
   const inner = total - 4
   const heads = headLines(call.tool, call.input)
   const title = heads.length ? heads : [call.tool]

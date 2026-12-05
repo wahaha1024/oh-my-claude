@@ -5,6 +5,8 @@ All notable changes to Claude HUD will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- `hooks/defaults.mjs`: a marketplace install now fills `viewMode: "verbose"`, `showThinkingSummaries: true` and `env.CLAUDE_CODE_ENABLE_TODO_TOOLS: "true"` on the first session that loads the plugin, only where the value is unset and with one `settings.json.bak-omc-defaults` backup, so a new machine shows thinking expanded and the HUD TODO tree works without running the installer.
+- Installers (`install.mjs`, `scripts/setup-defaults.mjs`) now set `env.CLAUDE_CODE_ENABLE_TODO_TOOLS: "true"` when unset: Claude Code hides its todo/task tools (TaskCreate/TaskUpdate) by default, and the HUD `TODO` tree needs them to show progress. Only fills the key when the user has not chosen a value.
 - `scripts/setup-font.mjs`: installs Maple Mono NF CN (user scope) and points Windows Terminal and Orca at it; run automatically by `setup-defaults.mjs` (opt out with `OMC_SKIP_FONT=1`).
 - Bundled skills: `answer-me-with-html` (one-page visual HTML explainers) and `chrome-devtools` (Chrome DevTools MCP browser automation and performance profiling).
 - New optional `ui-themes` mod: padded prompt/reply boxes, themed reply markdown and `/ui-theme` to switch themes. The HUD reads the same `~/.claude/ui-themes` files, so one switch recolours the boxes, the markdown and the status line together.
@@ -19,6 +21,7 @@ All notable changes to Claude HUD will be documented in this file.
 - `ui-themes`: switching themes no longer leaks fields the new theme JSON omits (`prompt`/`reply`/`card` reset to defaults), and the theme name always follows the file name so `/ui-theme next` and the picker highlight stay correct.
 
 ### Changed
+- `ui-themes` tool cards span the full terminal width like OMP (`columns - 2`), dropping the old 118-column cap that left the card at ~60% on a wide terminal; width recomputes from `viewport.columns` each render.
 - `ui-themes`: the `claude-qingci` tool card background is the light blue `#d8e1e8` (sampled from the status line segment), replacing the earlier macaron lavender, so the card reads as a cool blue sheet against the celadon page.
 - `ui-themes` tool cards keep their card after the call finishes (using the recorded tool response when the live render has no output yet), so a completed Bash call no longer falls back to Claude's plain `● Bash(...)` row; a thinking-led group and a failed call both render as a card with the right glyph, output and `Wall` time.
 - New `display.todoTree` HUD option: draw the OMP-style TODO tree (a `TODO` header, the `Tasks · done/total` group line, then one `├─ ☑/⏺/☐` row per task) instead of the single `▸ … (n/m)` progress line. Off by default.

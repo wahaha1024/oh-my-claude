@@ -45,9 +45,14 @@ function patchSettings() {
   let changed = false;
   if (s.viewMode === undefined) { s.viewMode = 'verbose'; changed = true; }
   if (s.showThinkingSummaries === undefined) { s.showThinkingSummaries = true; changed = true; }
+  // Claude Code hides its todo/task tools unless this is set; the HUD TODO tree needs them.
+  if (s.env?.CLAUDE_CODE_ENABLE_TODO_TOOLS === undefined) {
+    s.env = { ...(s.env ?? {}), CLAUDE_CODE_ENABLE_TODO_TOOLS: 'true' };
+    changed = true;
+  }
   if (changed) {
     fs.writeFileSync(file, `${JSON.stringify(s, null, 2)}\n`);
-    console.log(`enabled viewMode=verbose + showThinkingSummaries in ${file}`);
+    console.log(`enabled viewMode=verbose, showThinkingSummaries, CLAUDE_CODE_ENABLE_TODO_TOOLS in ${file}`);
   }
 }
 

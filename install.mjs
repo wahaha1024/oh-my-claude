@@ -78,6 +78,11 @@ export function install({ configDir, argv = [], env = process.env }) {
   }
 
   const statusLine = { ...(replaced === 'oh-my-claude' ? settings.statusLine : {}), type: 'command', command };
+  // Oh My Claude default: expose Claude Code's todo/task tools so the HUD TODO tree has data.
+  // Claude Code keeps them off unless CLAUDE_CODE_ENABLE_TODO_TOOLS is set; only fill it when unset.
+  if (settings.env?.CLAUDE_CODE_ENABLE_TODO_TOOLS === undefined) {
+    settings.env = { ...(settings.env ?? {}), CLAUDE_CODE_ENABLE_TODO_TOOLS: 'true' };
+  }
   // Oh My Claude default: show thinking expanded (only when the user has not chosen otherwise).
   if (settings.viewMode === undefined) settings.viewMode = 'verbose';
   if (settings.showThinkingSummaries === undefined) settings.showThinkingSummaries = true;
