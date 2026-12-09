@@ -162,6 +162,10 @@ The same mod draws every tool call the OMP way: a rounded card that wraps the wh
 
 The card is a single Text tree with box-drawing characters for the frame. A bare `ToolUse` renders in an inline context where `Box` and `engine` nodes are refused ("Box inside an inline element"), so the one renderer serves both `ToolUse` and the block-level `ToolGroup` without a Box. `ctrl+o` shows the whole output either way.
 
+### Reply code blocks
+
+Fenced code in a reply is drawn the OMP way: indented two spaces, syntax-coloured, and with **no background of its own** — only the tool cards and the reply box carry a background. A block longer than 12 lines shows its first 12 and a `… +N lines (/copy for the full code)` line, so one long answer no longer pushes the conversation out of reach. `/copy` still holds the whole block and the stored transcript keeps the source; there is no in-session expand (the render hook is not told when `ctrl+o` switches views).
+
 ## Scope
 
 What the plugin controls:

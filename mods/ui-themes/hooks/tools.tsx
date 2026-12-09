@@ -5,6 +5,7 @@
 // Colours come from the active theme (MD.*); red/green are kept for error and diff meaning.
 import type { BoxProps, ElementConstructor, RenderElement, RenderNode, TextProps } from 'claude-code'
 import { MD } from './markdown'
+import { highlight, type Tok } from './syntax'
 
 export type El = RenderNode
 export type Table = {
@@ -13,8 +14,6 @@ export type Table = {
 }
 
 type Color = string | undefined
-/** A run of text with an optional colour, the unit of syntax highlighting. */
-type Tok = { t: string; c?: Color }
 
 export const MIN_TOOL_COLUMNS = 14
 
@@ -123,35 +122,8 @@ function ruleMid(label: string, width: number): string {
 }
 
 /* ------------------------------------------------------------------ *
- * A tiny syntax highlighter: strings, variables, comments, keywords.
- * Good enough to colour a shell command the way OMP does, without a
- * real lexer. Colours are drawn from the theme's markdown palette.
+ * What a call shows: the command head lines, and its body rows.
  * ------------------------------------------------------------------ */
-
-const KEYWORDS = new Set([
-  'if', 'then', 'else', 'elif', 'fi', 'for', 'while', 'until', 'do', 'done', 'case', 'esac',
-  'function', 'return', 'export', 'local', 'in', 'select', 'time', 'echo', 'printf', 'print',
-  'cd', 'ls', 'mkdir', 'rm', 'rmdir', 'cp', 'mv', 'cat', 'grep', 'sed', 'awk', 'sleep', 'node',
-  'python', 'python3', 'py', 'npm', 'npx', 'pnpm', 'yarn', 'git', 'curl', 'wget', 'orca', 'bash',
-  'sh', 'source', 'set', 'unset', 'test', 'true', 'false', 'import', 'from', 'def', 'class',
-  'const', 'let', 'var', 'await', 'async', 'function', 'new', 'this', 'try', 'catch', 'finally',
-])
-
-function highlight(line: string): Tok[] {
-  const toks: Tok[] = []
-  const re = /('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`|\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|#[^\n]*|[A-Za-z_][A-Za-z0-9_.-]*|\d+(?:\.\d+)?|\s+|[^A-Za-z0-9_\s])/g
-  for (const m of line.matchAll(re)) {
-    const s = m[0]
-    let c: Color
-    if (s.startsWith('#') && s.length > 1) c = MD.quote
-    else if (s[0] === "'" || s[0] === '"' || s[0] === '`') c = MD.code
-    else if (s[0] === '$') c = MD.link
-    else if (KEYWORDS.has(s)) c = MD.heading
-    else if (/^\d/.test(s)) c = MD.link
-    toks.push(c ? { t: s, c } : { t: s })
-  }
-  return toks.length ? toks : [{ t: line }]
-}
 
 /** Language of an inline script in a command (`node -e`, `python -c`), else 'bash'. */
 function scriptLang(title: string[]): string {
@@ -407,7 +379,7 @@ function renderCard(t: Table, call: CallInfo, columns: number, isExpanded: boole
 
   const headRows: Tok[][] = []
   title.forEach((line, i) => {
-    let toks: Tok[] = lang ? highlight(line) : [{ t: line }]
+    let toks: Tok[] = lang ? highlight(line, MD) : [{ t: line }]
     if (i === 0) toks = [{ t: `${mark} `, c: markColor }, ...toks]
     for (const row of wrapToks(toks, inner)) headRows.push(row)
   })

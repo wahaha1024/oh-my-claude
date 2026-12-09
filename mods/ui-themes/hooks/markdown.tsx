@@ -12,6 +12,11 @@ export const MD: Record<'code' | 'bold' | 'heading' | 'link' | 'bullet' | 'quote
   rule: '#3a3029',
 }
 
+import { highlight } from './syntax'
+
+/** Lines shown of a fenced block before it collapses; 0 shows every line. */
+const CODE_FOLD = 12
+
 type El = any
 type Table = { Box: any; Text: any; Link: any; Code: any; Markdown: any }
 
@@ -44,7 +49,7 @@ export function inline(s: string, t: Table, keyBase: string): El[] {
 
 // tone: colour for plain text (paragraphs, list items); quotes pass MD.quote
 export function renderMarkdown(src: string, t: Table, tone?: string): El {
-  const { Box, Text, Code, Markdown } = t
+  const { Box, Text, Markdown } = t
   const lines = src.replace(/\s+$/, '').split('\n')
   const blocks: El[] = []
   let i = 0
@@ -64,7 +69,23 @@ export function renderMarkdown(src: string, t: Table, tone?: string): El {
       i++
       while (i < lines.length && !/^\s*```\s*$/.test(lines[i] ?? '')) body.push(lines[i++] ?? '')
       i++
-      push(<Code source={body.join('\n')} language={fence[1] || undefined} />)
+      const shown = CODE_FOLD > 0 && body.length > CODE_FOLD ? body.slice(0, CODE_FOLD) : body
+      const hidden = body.length - shown.length
+      push(
+        <Box flexDirection="column">
+          {shown.map((l, n) => (
+            <Text key={`code${i}-${n}`}>
+              {'  '}
+              {highlight(l, MD).map((tk, j) => (
+                <Text key={`t${j}`} color={tk.c}>{tk.t}</Text>
+              ))}
+            </Text>
+          ))}
+          {hidden > 0 ? (
+            <Text dimColor>{`  … +${hidden} lines (/copy for the full code)`}</Text>
+          ) : null}
+        </Box>,
+      )
       continue
     }
 

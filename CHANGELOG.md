@@ -21,6 +21,7 @@ All notable changes to Claude HUD will be documented in this file.
 - `ui-themes`: switching themes no longer leaks fields the new theme JSON omits (`prompt`/`reply`/`card` reset to defaults), and the theme name always follows the file name so `/ui-theme next` and the picker highlight stay correct.
 
 ### Changed
+- `ui-themes` reply code blocks are drawn by the plugin now: indented, syntax-coloured, with no background of their own (only the tool cards and the reply box carry one, as in OMP). A block over 12 lines collapses to its first 12 plus `… +N lines (/copy for the full code)`; the source is unchanged, and there is no in-session expand because the render hook is not told when `ctrl+o` switches views.
 - `ui-themes` tool cards span the full terminal width like OMP (`columns - 2`), dropping the old 118-column cap that left the card at ~60% on a wide terminal; width recomputes from `viewport.columns` each render.
 - `ui-themes`: the `claude-qingci` tool card background is the light blue `#d8e1e8` (sampled from the status line segment), replacing the earlier macaron lavender, so the card reads as a cool blue sheet against the celadon page.
 - `ui-themes` tool cards keep their card after the call finishes (using the recorded tool response when the live render has no output yet), so a completed Bash call no longer falls back to Claude's plain `● Bash(...)` row; a thinking-led group and a failed call both render as a card with the right glyph, output and `Wall` time.
