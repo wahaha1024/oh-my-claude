@@ -34,5 +34,10 @@
     "warn": "#e0af68",
     "hot": "#f7768e",
     "sep": "#3b4261"
+  },
+  "fold": {
+    "cards": 10,
+    "code": 12,
+    "verbose": true
   }
 }

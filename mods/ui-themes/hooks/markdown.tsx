@@ -13,9 +13,9 @@ export const MD: Record<'code' | 'bold' | 'heading' | 'link' | 'bullet' | 'quote
 }
 
 import { highlight } from './syntax'
+import { FOLD } from './fold'
 
-/** Lines shown of a fenced block before it collapses; 0 shows every line. */
-const CODE_FOLD = 12
+// Fenced code folding comes from FOLD.code (default 12, overridable per theme); 0 shows every line.
 
 type El = any
 type Table = { Box: any; Text: any; Link: any; Code: any; Markdown: any }
@@ -69,7 +69,7 @@ export function renderMarkdown(src: string, t: Table, tone?: string): El {
       i++
       while (i < lines.length && !/^\s*```\s*$/.test(lines[i] ?? '')) body.push(lines[i++] ?? '')
       i++
-      const shown = CODE_FOLD > 0 && body.length > CODE_FOLD ? body.slice(0, CODE_FOLD) : body
+      const shown = FOLD.code > 0 && body.length > FOLD.code ? body.slice(0, FOLD.code) : body
       const hidden = body.length - shown.length
       push(
         <Box flexDirection="column">

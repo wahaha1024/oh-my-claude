@@ -1,7 +1,9 @@
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import { MD, renderMarkdown } from './markdown'
-import { MIN_TOOL_COLUMNS, ToolGroupCard, ToolRow, ownsResult } from './tools'
+import { FOLD, applyFold } from './fold'
+import type { FoldConfig } from './fold'
+import { MIN_TOOL_COLUMNS, ToolGroupCard, ToolRow, FoldedResult, ownsResult, resultLines } from './tools'
 
 // Themes live in ~/.claude/ui-themes/<name>.json and the active name in ~/.claude/ui-themes/active.
 // The HUD status line reads the same files (src/render/omp-palette.ts), so /ui-theme switches the
@@ -13,6 +15,7 @@ type Theme = {
   prompt: { bg: string }
   reply: { bg: string }
   card?: { bg: string }
+  fold?: FoldConfig
   markdown: Partial<typeof MD>
 }
 
@@ -48,6 +51,40 @@ async function configDir($: EngineInterface) {
   const home = (await $.env.get('HOME')) || (await $.env.get('USERPROFILE'))
   if (!home) return ''
   return `${home}/.claude`
+}
+
+// Whether the session runs in the verbose transcript view (`viewMode: "verbose"`, `verbose: true`,
+// or the /config Verbose output row). In that view Claude Code sets `isExpanded: true` on every
+// tool row because the prop is the OR of the ctrl+o transcript and verbose; fold.verbose
+// (default true) keeps long tool output folded there anyway.
+let verboseView = false
+
+async function readVerboseView($: EngineInterface): Promise<boolean> {
+  try {
+    const rows = await $.config.list()
+    if (Array.isArray(rows)) {
+      const row = rows.find(r => r.key === 'verbose')
+      if (row && row.value === true) return true
+    }
+  } catch (err) {
+    void err // no config list on an older engine: fall through to settings.json
+  }
+  try {
+    const d = await configDir($)
+    if (!d) return false
+    const s = JSON.parse(await $.fs.read(`${d}/settings.json`)) as { viewMode?: unknown; verbose?: unknown }
+    return s.viewMode === 'verbose' || s.verbose === true
+  } catch (err) {
+    void err
+    return false
+  }
+}
+
+// Whether a render hook should treat the row as expanded. A folded theme draw yields to
+// `isExpanded` (the ctrl+o transcript) in the default view, but not in the verbose view unless the
+// theme sets `fold.verbose: false`.
+function expandedInView(isExpanded: boolean | undefined): boolean {
+  return Boolean(isExpanded) && !(FOLD.verbose && verboseView)
 }
 
 // Light mode should get light message boxes: read the person's Claude theme setting.
@@ -142,6 +179,7 @@ async function load($: EngineInterface, name?: string) {
   }
   Object.assign(theme, defaultTheme, t, { name: active, card })
   Object.assign(MD, defaultMarkdown, t.markdown)
+  applyFold(t.fold)
   return active
 }
 
@@ -201,6 +239,11 @@ export const register: Register = on => {
     } catch (err) {
       void err // best-effort: keep the built-in theme if files are missing
     }
+    try {
+      verboseView = await readVerboseView($)
+    } catch (err) {
+      void err
+    }
     $.ui.invalidate('ui.render')
     await $.command.register({
       name: 'ui-theme',
@@ -218,6 +261,28 @@ export const register: Register = on => {
     } catch (err) {
       void err // best-effort: never block the setting on a theme switch
     }
+    return res
+  })
+
+  // /config changes the transcript view mid-session; re-read it so verbose folding follows.
+  on('config.set', { key: 'verbose' }, async ($, e, next) => {
+    const res = await next(e)
+    try {
+      verboseView = await readVerboseView($)
+    } catch (err) {
+      void err
+    }
+    $.ui.invalidate('ui.render')
+    return res
+  })
+  on('config.set', { key: 'viewMode' }, async ($, e, next) => {
+    const res = await next(e)
+    try {
+      verboseView = await readVerboseView($)
+    } catch (err) {
+      void err
+    }
+    $.ui.invalidate('ui.render')
     return res
   })
 
@@ -341,17 +406,28 @@ export const register: Register = on => {
       isRunning: p.isRunning,
       isErrored: p.isErrored,
       isInterrupted: p.isInterrupted,
-      isExpanded: p.isExpanded,
+      isExpanded: expandedInView(p.isExpanded),
       elapsedMs: p.isRunning ? elapsed($, p.tool_use_id) : undefined,
       wallMs: finished.get(p.tool_use_id),
     }, columns, theme.card?.bg ?? theme.prompt.bg)
   })
 
-  // Leave rich, unknown and unsupported results to their native renderers.
+  // Leave rich, unknown and unsupported results to their native renderers; in the verbose view
+  // fold text results the card does not own, so every long output starts collapsed there too.
   on('ui.render', { component: 'ToolResult' }, ($, e, next) => {
-    if ((e.viewport?.columns ?? 0) < MIN_TOOL_COLUMNS || !ownsResult(e.props.tool, e.props.output)) return next(e)
-    const { Text } = $.ui.resolve(e)
-    return <Text></Text>
+    if ((e.viewport?.columns ?? 0) < MIN_TOOL_COLUMNS) return next(e)
+    if (ownsResult(e.props.tool, e.props.output)) {
+      const { Text } = $.ui.resolve(e)
+      return <Text></Text>
+    }
+    if (FOLD.verbose && verboseView && e.props.output !== undefined && !expandedInView(e.props.isExpanded)) {
+      const lines = resultLines(e.props.tool, e.props.output)
+      if (lines && lines.length > 0) {
+        const { Box, Text } = $.ui.resolve(e)
+        return FoldedResult({ Box, Text }, e.props.tool, e.props.output, e.viewport?.columns ?? 0)
+      }
+    }
+    return next(e)
   })
 
   on('ui.render', { component: 'ToolGroup' }, ($, e, next) => {
@@ -375,6 +451,6 @@ export const register: Register = on => {
         wallMs: finished.get(toolId),
       }
     })
-    return ToolGroupCard({ Box, Text }, calls, columns, p.isExpanded, theme.card?.bg ?? theme.prompt.bg)
+    return ToolGroupCard({ Box, Text }, calls, columns, expandedInView(p.isExpanded), theme.card?.bg ?? theme.prompt.bg)
   })
 }

@@ -1,12 +1,13 @@
-// First-run defaults for Oh My Claude.
+// First-run defaults for Oh Me Claude style settings.
 //
 // A plugin installed from the marketplace never runs `install.mjs` / `scripts/setup-defaults.mjs`,
-// so a new machine keeps Claude Code's stock settings: thinking stays collapsed and the todo/task
-// tools stay hidden (the HUD TODO tree then has no data). This hook fills the same keys the
-// installers write, on the first session that loads the plugin, and only where the person has not
-// chosen a value. settings.json is backed up once before the first write.
+// so a new machine keeps Claude Code's stock settings: thinking stays collapsed, the todo/task
+// tools stay hidden (the HUD TODO tree then has no data) and the light qingci/warm style theme is
+// not selected. This hook fills the same keys the installers write, on the first session that
+// loads the plugin, and only where the person has not chosen a value. settings.json is backed up
+// once before the first write.
 
-const DEFAULTS = { viewMode: 'verbose', showThinkingSummaries: true }
+const DEFAULTS = { viewMode: 'verbose', showThinkingSummaries: true, theme: 'light' }
 const TODO_ENV = 'CLAUDE_CODE_ENABLE_TODO_TOOLS'
 
 async function configDir($) {
@@ -37,6 +38,11 @@ async function ensureDefaults($) {
   }
   if (settings.showThinkingSummaries === undefined) {
     settings.showThinkingSummaries = DEFAULTS.showThinkingSummaries
+    changed = true
+  }
+  // Light theme selects ui-themes' claude-qingci palette automatically (see mods/ui-themes).
+  if (settings.theme === undefined) {
+    settings.theme = DEFAULTS.theme
     changed = true
   }
   const env = settings.env && typeof settings.env === 'object' ? settings.env : {}

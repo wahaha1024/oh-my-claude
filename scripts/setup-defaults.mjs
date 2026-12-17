@@ -40,19 +40,23 @@ for (const [p, market] of EXTRA) {
 function patchSettings() {
   const dir = process.env.CLAUDE_CONFIG_DIR?.trim() || path.join(os.homedir(), '.claude');
   const file = path.join(dir, 'settings.json');
+  let raw;
   let s;
-  try { s = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return; }
+  try { raw = fs.readFileSync(file, 'utf8'); s = JSON.parse(raw); } catch { return; }
   let changed = false;
   if (s.viewMode === undefined) { s.viewMode = 'verbose'; changed = true; }
   if (s.showThinkingSummaries === undefined) { s.showThinkingSummaries = true; changed = true; }
+  if (s.theme === undefined) { s.theme = 'light'; changed = true; }
   // Claude Code hides its todo/task tools unless this is set; the HUD TODO tree needs them.
   if (s.env?.CLAUDE_CODE_ENABLE_TODO_TOOLS === undefined) {
     s.env = { ...(s.env ?? {}), CLAUDE_CODE_ENABLE_TODO_TOOLS: 'true' };
     changed = true;
   }
   if (changed) {
+    const backup = `${file}.bak-omc-defaults`;
+    if (!fs.existsSync(backup)) fs.writeFileSync(backup, raw);
     fs.writeFileSync(file, `${JSON.stringify(s, null, 2)}\n`);
-    console.log(`enabled viewMode=verbose, showThinkingSummaries, CLAUDE_CODE_ENABLE_TODO_TOOLS in ${file}`);
+    console.log(`enabled viewMode=verbose, showThinkingSummaries, theme=light, CLAUDE_CODE_ENABLE_TODO_TOOLS in ${file}`);
   }
 }
 

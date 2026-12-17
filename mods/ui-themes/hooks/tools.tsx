@@ -5,6 +5,7 @@
 // Colours come from the active theme (MD.*); red/green are kept for error and diff meaning.
 import type { BoxProps, ElementConstructor, RenderElement, RenderNode, TextProps } from 'claude-code'
 import { MD } from './markdown'
+import { FOLD } from './fold'
 import { highlight, type Tok } from './syntax'
 
 export type El = RenderNode
@@ -17,17 +18,78 @@ type Color = string | undefined
 
 export const MIN_TOOL_COLUMNS = 14
 
-/** Preserve native rendering for results with structure the card does not represent. */
-export function ownsResult(tool: unknown, output: unknown): boolean {
-  const name = typeof tool === 'string'
+function toolName(tool: unknown): string {
+  return typeof tool === 'string'
     ? tool
     : tool && typeof tool === 'object'
       ? String((tool as Record<string, unknown>).name ?? (tool as Record<string, unknown>).toolName ?? '')
       : ''
+}
+
+/** Content of a text Read result (`{ type: 'text', file: { content, startLine } }`), or null. */
+function readText(output: unknown): { text: string; startLine: number } | null {
+  if (typeof output === 'string') return { text: output, startLine: 1 }
+  const o = obj(output)
+  const file = obj(o.file)
+  const text = typeof file.content === 'string'
+    ? file.content
+    : typeof o.content === 'string'
+      ? o.content
+      : typeof o.result === 'string'
+        ? o.result
+        : null
+  if (text === null) return null
+  const start = typeof file.startLine === 'number' && file.startLine > 0 ? Math.floor(file.startLine) : 1
+  return { text, startLine: start }
+}
+
+/** Preserve native rendering for results with structure the card does not represent. */
+export function ownsResult(tool: unknown, output: unknown): boolean {
+  const name = toolName(tool)
   if (name === 'Write' || name === 'Edit' || name === 'MultiEdit' || name === 'TodoWrite') return true
+  if (typeof output === 'string') return true
   const o = obj(output)
   if (name === 'Bash' || typeof o.stdout === 'string' || typeof o.stderr === 'string') return true
-  return typeof output === 'string'
+  // Read result text folds like any other card body; images/PDF/notebooks stay native.
+  if (name === 'Read') return readText(output) !== null
+  if (name === 'Grep') return typeof o.content === 'string'
+  if (name === 'Glob') return Array.isArray(o.filenames)
+  if (name === 'WebFetch') return typeof o.content === 'string'
+  return false
+}
+
+/** Plain text lines of a tool result for the folded fallback, or null for rich structures. */
+export function resultLines(tool: unknown, output: unknown): string[] | null {
+  if (typeof output === 'string') return output.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n')
+  const o = obj(output)
+  const name = toolName(tool)
+  if (typeof o.stdout === 'string' || typeof o.stderr === 'string') {
+    const lines: string[] = []
+    if (typeof o.stdout === 'string' && o.stdout) lines.push(...o.stdout.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n'))
+    if (typeof o.stderr === 'string' && o.stderr) lines.push(...o.stderr.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n'))
+    return lines
+  }
+  if (name === 'Read') {
+    const r = readText(output)
+    if (!r) return null
+    return numberedLines(r.text, r.startLine).map(x => x.text)
+  }
+  if (typeof o.content === 'string') return o.content.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n')
+  if (name === 'Glob' && Array.isArray(o.filenames)) {
+    return o.filenames.filter(x => typeof x === 'string') as string[]
+  }
+  if (typeof o.message === 'string') return o.message.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n')
+  return null
+}
+
+/** Read content split into lines with right-aligned line numbers from `startLine`. */
+function numberedLines(text: string, startLine: number): Array<{ n: string; text: string }> {
+  const lines = text.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n')
+  const width = String(startLine + lines.length - 1).length
+  return lines.map((l, i) => ({
+    n: String(startLine + i).padStart(width, ' '),
+    text: l.replace(/\t/g, '    '),
+  }))
 }
 
 function str(v: unknown): string {
@@ -252,6 +314,23 @@ export function bodyRows(tool: string, input: unknown, output: unknown): BodyRow
     }
     return []
   }
+  if (tool === 'Read') {
+    const r = readText(output)
+    if (!r) return []
+    return numberedLines(r.text, r.startLine).map(line => ({
+      kind: 'line' as const,
+      toks: [{ t: `${line.n}  `, c: MD.quote }, { t: line.text }],
+      dim: true,
+    }))
+  }
+  if (tool === 'Grep') {
+    const content = str(o.content)
+    return content ? textRows(content, undefined, true) : []
+  }
+  if (tool === 'Glob') {
+    const files = Array.isArray(o.filenames) ? (o.filenames.filter(x => typeof x === 'string') as string[]) : []
+    return files.length ? textRows(files.join('\n'), undefined, true) : []
+  }
   if (output && typeof output === 'object' && (typeof o.stdout === 'string' || typeof o.stderr === 'string')) {
     const rows: BodyRow[] = []
     const out = str(o.stdout)
@@ -261,10 +340,9 @@ export function bodyRows(tool: string, input: unknown, output: unknown): BodyRow
     return rows
   }
   switch (tool) {
-    case 'Read':
-    case 'Glob':
-    case 'Grep':
     case 'WebFetch':
+      if (typeof o.content === 'string') return textRows(o.content, undefined, true)
+      return []
     case 'WebSearch':
       return []
     default: {
@@ -310,8 +388,8 @@ export type CallInfo = {
   wallMs?: number
 }
 
-/** Collapsed body height. */
-const CARD_FOLD = 10
+/** Collapsed body height; theme `fold.cards` overrides it (0 = no fold). */
+const CARD_FOLD = () => FOLD.cards
 
 function contentRow(
   Text: ElementConstructor<TextProps>,
@@ -359,8 +437,10 @@ function renderCard(t: Table, call: CallInfo, columns: number, isExpanded: boole
   const title = heads.length ? heads : [call.tool]
   const lang = call.tool === 'Bash' ? scriptLang(title) : null
   const body = !call.isRunning && ownsResult(call.tool, call.output) ? bodyRows(call.tool, call.input, call.output) : []
-  const shown = isExpanded ? body : body.slice(0, CARD_FOLD)
-  const hidden = isExpanded ? 0 : Math.max(0, body.length - shown.length)
+  const limit = CARD_FOLD()
+  const folded = !isExpanded && limit > 0
+  const shown = folded ? body.slice(0, limit) : body
+  const hidden = folded ? Math.max(0, body.length - shown.length) : 0
   const timeout = obj(call.input).timeout
   const timeoutMs = call.tool === 'Bash' && typeof timeout === 'number' && timeout > 0 ? timeout : null
 
@@ -408,7 +488,7 @@ function renderCard(t: Table, call: CallInfo, columns: number, isExpanded: boole
       nodes.push(sepRow(Text, total, r.label, r.c ?? MD.quote, bg))
       continue
     }
-    const rows = isExpanded ? wrapToks(r.toks, inner) : [r.toks]
+    const rows = folded ? [r.toks] : wrapToks(r.toks, inner)
     for (const toks of rows) nodes.push(contentRow(Text, inner, toks, [], { dim: r.dim, border: MD.rule, bg }))
   }
   if (hidden > 0) {
@@ -457,4 +537,28 @@ export function ToolGroupCard(t: Table, calls: CallInfo[], columns: number, isEx
       ))}
     </Box>
   )
+}
+
+/**
+ * Fallback drawing for a tool result the card does not own (an MCP or WebSearch result, say) when
+ * the verbose view would draw it whole: the first FOLD.cards lines and a fold hint, like the
+ * native default-view fold.
+ */
+export function FoldedResult(t: Table, tool: string, output: unknown, columns: number): RenderElement {
+  const { Text } = t
+  const lines = resultLines(tool, output) ?? []
+  const width = Math.max(10, columns - 2)
+  const limit = FOLD.cards
+  const shown = limit > 0 ? lines.slice(0, limit) : lines
+  const hidden = lines.length - shown.length
+  const out: El[] = []
+  shown.forEach((l, i) => {
+    if (i) out.push('\n')
+    out.push(<Text key={`r${i}`} dimColor>{trunc(l, width)}</Text>)
+  })
+  if (hidden > 0) {
+    if (out.length) out.push('\n')
+    out.push(<Text dimColor>{trunc(`… +${hidden} lines (ctrl+o to expand)`, width)}</Text>)
+  }
+  return <Text>{out}</Text>
 }

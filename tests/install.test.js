@@ -100,6 +100,7 @@ test('install replaces another status line only with --replace, and keeps other 
     assert.deepEqual(settings.statusLine, {
       type: 'command',
       command: `'${process.execPath}' '${installedLauncher}'`,
+      padding: 0,
     });
     assert.equal(await readFile(installedLauncher, 'utf8'), await readFile(launcher, 'utf8'));
     assert.match(await readFile(report.backupPath, 'utf8'), /secret123/);

@@ -111,11 +111,15 @@ node "$(ls -d ~/.claude/plugins/cache/oh-my-claude/oh-my-claude/*/ | sort -V | t
 
 ### 可选的对话流 mod
 
-`omp-dividers`（`mods/omp-dividers/`）会在对话流里绘制思考框、FINAL ANSWER 分隔和每轮统计行，需要 Claude Code 2.1.287+，从同一市场安装：
+`dividers`（`mods/dividers/`）会在对话流里绘制思考框、FINAL ANSWER 分隔和每轮统计行，需要 Claude Code 2.1.287+，从同一市场安装：
 
 ```
-/plugin install omp-dividers@oh-my-claude
+/plugin install dividers@oh-my-claude
 ```
+
+`ui-themes`（`mods/ui-themes/`）负责提示/回复气泡、主题配色和工具卡片；主题文件在 `~/.claude/ui-themes/`，用 `/ui-theme` 切换。`scripts/setup-defaults.mjs` 会一次装好主插件、`dividers` 和 `ui-themes`，并写入样式默认值（仅补未设置项）：`viewMode: "verbose"`、`showThinkingSummaries: true`、`theme: "light"`、`env.CLAUDE_CODE_ENABLE_TODO_TOOLS: "true"`；`hud install` 另写 `statusLine.padding: 0`。只从市场安装插件时，`hooks/defaults.mjs` 会在首次会话补齐同样的样式键，并备份 `settings.json` 为 `settings.json.bak-omc-defaults`。
+
+verbose 视图下 `isExpanded` 恒为 `true`，`ui-themes` 仍默认折叠工具卡片与结果：前 10 行加 `⇣ N more · showing X of Y (Ctrl+O: Expand)`；`Read` 文本结果也由卡片接管并带行号折叠，其他文本结果用 `… +N lines (ctrl+o to expand)` 兜底。折叠行为可在主题 JSON 里用 `fold` 覆盖：`{ "cards": 10, "code": 12, "verbose": true }`（`0` 关闭对应折叠，`verbose: false` 让 verbose 视图按 `isExpanded` 全部展开）。
 
 ## 范围
 

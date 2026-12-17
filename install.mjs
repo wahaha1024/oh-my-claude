@@ -78,6 +78,9 @@ export function install({ configDir, argv = [], env = process.env }) {
   }
 
   const statusLine = { ...(replaced === 'oh-my-claude' ? settings.statusLine : {}), type: 'command', command };
+  // Oh My Claude style default: the status line runs without Claude Code's 2-column side padding
+  // (HUD already narrows itself), kept when the user chose another padding.
+  if (statusLine.padding === undefined) statusLine.padding = 0;
   // Oh My Claude default: expose Claude Code's todo/task tools so the HUD TODO tree has data.
   // Claude Code keeps them off unless CLAUDE_CODE_ENABLE_TODO_TOOLS is set; only fill it when unset.
   if (settings.env?.CLAUDE_CODE_ENABLE_TODO_TOOLS === undefined) {
@@ -86,6 +89,8 @@ export function install({ configDir, argv = [], env = process.env }) {
   // Oh My Claude default: show thinking expanded (only when the user has not chosen otherwise).
   if (settings.viewMode === undefined) settings.viewMode = 'verbose';
   if (settings.showThinkingSummaries === undefined) settings.showThinkingSummaries = true;
+  // Light theme so the bundled ui-themes mod picks claude-qingci; only when unset.
+  if (settings.theme === undefined) settings.theme = 'light';
   // Write the real file (settings.json is often a dotfiles symlink) and keep its permissions.
   const target = fs.existsSync(settingsPath) ? fs.realpathSync(settingsPath) : settingsPath;
   const mode = fs.existsSync(target) ? fs.statSync(target).mode & 0o777 : 0o600;

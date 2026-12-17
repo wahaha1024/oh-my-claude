@@ -34,5 +34,10 @@
     "modelSonnet": "#66462a",
     "modelHaiku": "#1a6840",
     "modelFable": "#813c85"
+  },
+  "fold": {
+    "cards": 10,
+    "code": 12,
+    "verbose": true
   }
 }
