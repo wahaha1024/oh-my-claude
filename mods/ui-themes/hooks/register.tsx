@@ -221,13 +221,17 @@ function elapsed($: EngineInterface, id: string): number {
   // Only schedule the next redraw while a running card is actually drawn.
   tick ??= $.clock.after(1000, () => {
     tick = undefined
-    $.ui.invalidate('ui.render')
+    if (started.size > 0) $.ui.invalidate('ui.render')
   })
   return Math.max(0, now - start)
 }
 
 function finish(id: string, duration: number | undefined) {
   started.delete(id)
+  if (started.size === 0 && tick) {
+    tick.cancel()
+    tick = undefined
+  }
   if (duration !== undefined && Number.isFinite(duration)) finished.set(id, duration)
 }
 
@@ -354,7 +358,7 @@ export const register: Register = on => {
     if (e.props.task || e.props.from) return next(e)
     const { Box, Text } = $.ui.resolve(e)
     return (
-      <Box backgroundColor={theme.prompt.bg} paddingX={2} paddingY={1} marginTop={1}>
+      <Box flexDirection="column" backgroundColor={theme.prompt.bg} paddingX={2} paddingY={1} marginTop={1}>
         <Text>{e.props.text}</Text>
       </Box>
     )
@@ -365,7 +369,7 @@ export const register: Register = on => {
     const t = $.ui.resolve(e)
     const { Box } = t
     return (
-      <Box backgroundColor={theme.reply.bg} paddingX={2} paddingY={1} marginTop={1}>
+      <Box flexDirection="column" backgroundColor={theme.reply.bg} paddingX={2} paddingY={1} marginTop={1}>
         {renderMarkdown(e.props.text, t)}
       </Box>
     )
